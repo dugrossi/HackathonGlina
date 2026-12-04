@@ -19,7 +19,7 @@ Blocos de teste (use --only para escolher):
   regras        jurisdição C ao vivo, motor/simular, permissões do cadastro de regras
   seguranca     permissões por papel, isolamento entre sandboxes, entradas maliciosas, vazamento de stack trace
   validacao     corpo inválido em TODAS as rotas com corpo (esperado 4xx, nunca 5xx)
-  auditoria     cadeia de hash íntegra, 11 invariantes, adulteração detectada (precisa --include-destructive)
+  auditoria     cadeia de hash íntegra, 12 invariantes, adulteração detectada (precisa --include-destructive)
   assessor      busca ativa (8 dias sem resposta), fila do assessor, contatos e reenvio do código
   recusas       guardião discorda -> ANALISE_HUMANA -> analista arquiva
   demo          relógio (avançar/voltar), âncora Sepolia, limpeza de sandboxes, roteiro
@@ -45,6 +45,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
@@ -635,8 +636,8 @@ def bloco_auditoria(api, R, destrutivo):
     v = w.get("/api/auditoria/verificar")
     R.check("cadeia íntegra antes de qualquer ataque", (v.json or {}).get("integra") is True, v)
     inv = w.get("/api/auditoria/invariantes")
-    R.check("11 invariantes OK (8 do cartório + 3 do mercado)",
-            (inv.json or {}).get("ok") is True and len((inv.json or {}).get("invariantes", {})) == 11, inv.text[:300])
+    R.check("12 invariantes OK (incluindo conservação da partilha)",
+            (inv.json or {}).get("ok") is True and set((inv.json or {}).get("invariantes", {})) == {str(n) for n in range(1, 13)}, inv.text[:300])
     trilha = w.get("/api/auditoria", "auditoria")
     texto = trilha.text
     R.check("trilha não expõe CPF/e-mail/telefone/valores (sem PII)", not re.search(r"@\w+\.\w+|\d{3}\.\d{3}\.\d{3}-\d{2}", texto), "padrão de PII encontrado", "AVISO")
@@ -924,6 +925,96 @@ def bloco_front(api, R):
                            r.status == 200 and js.get("confere"), r):
                 break
         return sb, js
+
+    # Convites de demonstração: emissão, substituição, autorização e uso único.
+    w_convite = World(api, R)
+    emitir = "/api/demo/convites"
+    aceitar = "/api/portal/convites/aceitar"
+    R.expect("analista não pode emitir convite de cliente", w_convite.post(emitir, "ana"), 403)
+    antigo = w_convite.post(emitir, "antonio")
+    atual = w_convite.post(emitir, "antonio")
+    R.expect("emissão de convite fictício", antigo, 200)
+    R.expect("reemissão de convite fictício", atual, 200)
+    if antigo.status == atual.status == 200:
+        R.check("reemissão troca código", antigo.json["codigo"] != atual.json["codigo"],
+                "código não foi substituído")
+        R.expect("convite substituído não vale", api.call("POST", aceitar, body=antigo.json), 422)
+        R.expect("convite não aceita e-mail diferente",
+                 api.call("POST", aceitar, body={**atual.json, "email": "errado@cartorio.test"}), 422)
+        resp = api.call("POST", aceitar, body=atual.json)
+        R.expect("aceitar convite da demonstração", resp, 200)
+        R.check("convite vincula o perfil correto", resp.json == {"key": "antonio", "role": "owner"},
+                "perfil inesperado")
+        R.expect("convite consumido não pode ser reutilizado", api.call("POST", aceitar, body=atual.json), 422)
+
+    # Cadastro de titular e convite de indicado: reproduz o cenário fictício da suíte pytest.
+    novo = api.call("POST", "/api/portal/titulares", body={
+        "nome": "Titular Exemplo", "jurisdicao": "A", "cpf": "12345678909",
+        "carteira": "0x" + "1" * 40, "chave_pedido": uuid.uuid4().hex})
+    if novo.status == 429:
+        raise SemSandbox("limite de sandboxes")
+    R.expect("cadastro fictício de titular", novo, 200)
+    if novo.status == 200:
+        sb_novo = novo.json["sandbox"]
+        h_novo = {"X-Sandbox": sb_novo, "X-Persona": "titular-portal"}
+        def pessoa(nome, rg, email):
+            return dict(nome=nome, tipo_documento="RG", documento=rg, jurisdicao="A",
+                        data_nascimento="1980-01-01", email=email)
+        corpo_inst = {"indicacoes": [{"beneficiario": pessoa("Maria Exemplo", "10011", "maria@cartorio.test"), "percentual": 100}],
+                      "guardioes": [pessoa(nome, rg, email) for nome, rg, email in [
+                          ("Ana Exemplo", "10012", "ana@cartorio.test"),
+                          ("Joana Exemplo", "10013", "joana@cartorio.test"),
+                          ("Marcos Exemplo", "10014", "marcos@cartorio.test")]]}
+        inst = api.call("POST", "/api/titular/instrucoes", h_novo, body=corpo_inst)
+        R.expect("titular publica instrução fictícia com indicados", inst, 200)
+        if inst.status == 200:
+            b = inst.json["indicacoes"][0]["beneficiario"]
+            g = inst.json["guardioes"][0]
+            emitir_ind = "/api/titular/convites"
+            R.expect("beneficiário não pode emitir convite de guardião",
+                     api.call("POST", emitir_ind, {"X-Sandbox": sb_novo, "X-Persona": b}, body={"destinatario": g}), 403)
+            for chave, papel in ((b, "citizen"), (g, "guardian")):
+                convite = api.call("POST", emitir_ind, h_novo, body={"destinatario": chave})
+                R.expect("titular emite convite de indicado", convite, 200)
+                if convite.status == 200:
+                    resposta = api.call("POST", aceitar, body=convite.json)
+                    R.expect("indicado aceita convite", resposta, 200)
+                    R.check("convite de indicado preserva ambiente e papel",
+                            resposta.json == {"key": chave, "role": papel, "workspace": sb_novo},
+                            "vínculo inesperado")
+                    R.expect("convite de indicado é de uso único",
+                             api.call("POST", aceitar, body=convite.json), 422)
+
+    # Rotas recentes: consulta pública somente de leitura e cadastro com dados fictícios.
+    pub = api.call("GET", "/api/publico/ancora")
+    R.expect("GET /publico/ancora sem sandbox", pub, 200)
+    p = pub.json or {}
+    R.check("configuração pública informa rede e flags", p.get("rede") == "sepolia"
+            and p.get("chain_id_esperado") == 11155111
+            and isinstance(p.get("configurada"), bool)
+            and isinstance(p.get("automatica_configurada"), bool), pub)
+    R.check("consulta pública não devolve credenciais", set(p) == {
+        "rede", "chain_id_esperado", "configurada", "automatica_configurada",
+        "contrato_configurado", "explorador_contrato"}, "campos públicos inesperados")
+    corpo = {"nome": "Maria Exemplo", "email": "maria@cartorio.test",
+             "tipo_documento": "RG", "documento": "RG12345", "data_nascimento": "1990-01-01",
+             "jurisdicao": "A", "chave_pedido": uuid.uuid4().hex}
+    cad = api.call("POST", "/api/portal/cidadaos", body=corpo)
+    if cad.status == 429:
+        raise SemSandbox("limite de sandboxes")
+    R.expect("POST /portal/cidadaos com identidade fictícia", cad, 200)
+    if cad.status == 200:
+        d = cad.json or {}
+        R.check("cadastro cria cidadão isolado", d.get("role") == "citizen"
+                and d.get("key") == "cidadao-portal" and bool(d.get("workspace")), cad)
+        R.check("repetir cadastro é idempotente",
+                api.call("POST", "/api/portal/cidadaos", body=corpo).json == d, "cadastro mudou")
+        h = {"X-Sandbox": d["workspace"], "X-Persona": d["key"]}
+        R.expect("cidadão ainda não é titular", api.call("GET", "/api/titular/sucessao", h), 403)
+        # Identificador fictício local; nenhuma conexão com carteira ou blockchain.
+        R.expect("ativação de titularidade fictícia", api.call("POST", "/api/portal/titulares/ativar", h,
+                 body={"carteira": "0x" + "1" * 40}), 200)
+        R.expect("titularidade disponível no mesmo ambiente", api.call("GET", "/api/titular/sucessao", h), 200)
 
     rot = api.call("GET", "/api/demo/rotulos")
     R.expect("GET /demo/rotulos", rot, 200)
@@ -1244,6 +1335,8 @@ def main():
     print(f"\n{len(passou)} passaram | {len(falhas)} FALHAS | {len(avisos)} avisos  ->  {outdir/'report.md'}")
     for i in falhas[:15]:
         print(f"  FALHA [{i['bloco']}] {i['nome']}\n        {i['detalhe'][:200]}")
+    for i in avisos[:30]:
+        print(f"  AVISO [{i['bloco']}] {i['nome']}")
     return 1 if falhas else 0
 
 

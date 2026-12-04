@@ -127,7 +127,7 @@ Para cada quinhão, o motor reúne as regras de até três jurisdições e, quan
 | Facial mínimo (simulado) | 0,85 | 0,90 | 0,90 |
 | Confirmações de guardiões | 2 de 3, pessoas distintas | 2 de 3 | 3 de 3 |
 | Revisão humana | Recomendada (dispensa com justificativa) | **Obrigatória sempre** | Recomendada; obrigatória acima de US$ 25.000 |
-| Prazo de contestação | 15 dias | 30 dias | 45 dias |
+| Prazo de contestação | 15 dias | 30 dias | `tests/test_excecoes.py`, `tests/test_execucao.py` |
 | Recebimento direto | Permitido | **Vedado em carteira própria** (custodiante habilitado, resgate ou venda) | Permitido |
 | Beneficiário menor | Representante; custódia até 18; resgate vedado | Custódia; revisão obrigatória; resgate vedado | Igual a A |
 | Contestação suspende | Só o quinhão contestado | O caso inteiro | O caso inteiro |
@@ -288,6 +288,10 @@ stateDiagram-v2
 6. Caso revogado ou arquivado nunca executa; revogação e execução simultâneas têm exatamente um vencedor.
 7. Menor nunca recebe em carteira própria, resgata nem vende.
 8. Toda mudança de estado está na trilha, e a cadeia de hash fecha.
+9. Cotas e dólares de teste só se movimentam entre carteiras aprovadas no instante da operação; carteira em sucessão só se movimenta pelo cartório.
+10. Saldos correspondem aos movimentos registrados; reservas não excedem o saldo disponível.
+11. Cada execução tem exatamente um movimento de cotas de sucessão, para o destino previsto.
+12. A soma dos quinhões conserva o saldo congelado na abertura da partilha.
 
 ---
 
@@ -331,7 +335,17 @@ Cada evento registra: caso, ator, papel, ação, instante, estado anterior e nov
 
 **Dados pessoais ficam fora da trilha:** só IDs, códigos de ação, estados, versões e hashes. Nunca documentos, textos livres (motivos, notas, instruções individuais), IPs ou tokens (OWASP Logging Cheat Sheet).
 
-**Como conferir a Sepolia.** Abra o [estado público da âncora no Render](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora) para ver a configuração e o endereço declarado pelo servidor, sem criar sandbox. Para verificar a implantação na rede, abra uma execução bem-sucedida de **Implantar contratos Sepolia** no [repositório da equipe](https://github.com/dugrossi/HackathonGlina/actions/workflows/sepolia.yml) ou na [fork do Davi](https://github.com/westery00/HackathonGlina-davi/actions/workflows/sepolia.yml). O resumo da execução traz os cinco endereços e os links do Etherscan, inclusive o da ancoragem sintética. O [guia de implantação](docs/implantacao-sepolia.md) registra a última verificação da demo e explica como comparar o endereço configurado com o contrato publicado.
+**Como conferir a Sepolia.** Os links diretos do Etherscan abaixo e no [relatório de implantação](docs/implantacao-sepolia.md) permitem consultar as evidências sem depender de login no GitHub Actions. O [estado público da âncora no Render](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora) informa a configuração declarada pelo servidor.
+
+**Evidências públicas da âncora de auditoria (04/12/2026).** A equipe relatou a execução completa dos 29 passos da jornada Sofia na demo pública e a confirmação automática de uma âncora cobrindo 59 eventos, no bloco 12271851. A adulteração intencional do último passo é detectada pela verificação da trilha, como previsto no roteiro.
+
+- [Contrato AncoraAuditoria informado pela equipe (Sepolia)](https://sepolia.etherscan.io/address/0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693).
+- [Bloco da âncora relatada (Sepolia)](https://sepolia.etherscan.io/block/12271851).
+- [Estado público da configuração](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora).
+
+A evidência recebida identifica a âncora da Sofia pelo bloco e pelo identificador abreviado `0x3621…12a2`. Esse registro é distinto da âncora sintética abaixo e não comprova operações de mercado na rede.
+
+**Implantação dos cinco contratos em 04/12/2026:** o relatório registra os seguintes endereços públicos (Sepolia): [AncoraAuditoria](https://sepolia.etherscan.io/address/0xbB66443cb7E454d2266780bCc74daD95cd3F2782), [RegistroCarteiras](https://sepolia.etherscan.io/address/0x345A78509c5D901cb215eDA121Fc115Dcc2c66c4), [CotaLina](https://sepolia.etherscan.io/address/0x099616B7BD60858fcB3AdD15B74d4486511Cc2F8), [DolarTeste](https://sepolia.etherscan.io/address/0x5E0e01Aeb18fb52d88Cf66Dbb05dD17a4Fca095D) e [MercadoSecundario](https://sepolia.etherscan.io/address/0xf2D6F4D9A69818E28Fb80bBdc4616994595ff366). [Recibo da âncora sintética](https://sepolia.etherscan.io/tx/0x2a426cd181f28a637b90b0d56576392863c60c49b35f979458d987fb33b04af8). Os recibos de criação e o contexto de cada implantação estão no [relatório](docs/implantacao-sepolia.md).
 
 **Âncora na Sepolia (opcional):** o contrato `AncoraAuditoria` ([`contracts/`](contracts/README.md)) emite `Ancorado(bytes32 hash, string sandbox)`. A âncora só liga com três variáveis de ambiente, só assina em rede de teste (chainId 11155111) e recusa trilha adulterada. Sem configuração, responde "âncora desativada" e nada muda. Nenhum dado pessoal vai para a rede, e nem o id do sandbox: ele dá acesso ao sandbox (`X-Sandbox`), então a rede recebe só um rótulo derivado e irreversível (`sb-` + hash), que também fica na trilha para conferência.
 
@@ -421,19 +435,19 @@ O mesmo serviço entrega o portal em `http://localhost:8000` e a API em `http://
 
 ## Testes
 
-**Validação registrada em 03/12/2026:** no repositório oficial, o commit [`cb0f33e`](https://github.com/dugrossi/HackathonGlina/commit/cb0f33ed4cbe55899215ca474a29861010c7e5b3) passou nos jobs de API (338 testes Python, contados no log), contratos (84 testes Foundry), front-end (32 verificações de regressão e igualdade de `src`/`dist`) e navegador (58 etapas em três jornadas, 27 telas auditadas, zero violações sérias/críticas e zero telas com transbordamento horizontal). [Evidências no GitHub Actions](https://github.com/dugrossi/HackathonGlina/actions/runs/47178538843). A alteração de cadastro sem convite também passou nos quatro jobs da [CI da fork](https://github.com/westery00/HackathonGlina-davi/actions/runs/47180440126). Os resultados referem-se aos commits indicados; não substituem a homologação do deploy público.
+**Validação registrada em 04/12/2026:** o commit `771377538a7a2be89d7c0e562bc6b8b54b5c5305` passou nos jobs de API (pytest), contratos (85 testes Foundry, nenhuma falha), frontend e navegador (58 etapas em três jornadas, 27 telas auditadas, zero violações sérias/críticas e zero telas com transbordamento horizontal). A auditoria de compatibilidade também passou. As evidências do código são complementares à validação da demo pública.
 
-A candidata `front-integrado` preserva a interface de Luigi e incorpora verificações de saldo, versões normativas, comprovante e bloqueio de repetição incerta. O CI desta branch inclui três jornadas no Chromium com API real; confira os resultados do SHA efetivamente entregue antes de anunciar a validação.
+A suíte inclui as três jornadas no Chromium contra uma API local real e verifica a igualdade dos arquivos de frontend publicados. Os resultados são específicos do commit testado.
 
 ```bash
 python -m pytest -q                  # suíte Python (contagem varia por commit)
 node frontend/tests/startup.mjs      # regressão do front (DOM e API simulados)
 (cd contracts && forge test -vv)      # suíte Foundry
 python api_tester.py --base-url http://localhost:8000 --include-destructive
-                                     # testador de ponta a ponta contra a API no ar (649 checagens, só biblioteca padrão)
+                                     # testador de ponta a ponta contra a API no ar (só biblioteca padrão; contagem varia por versão)
 ```
 
-O GitHub Actions (`.github/workflows/testes.yml`) roda os três (API, front e contratos) em todo push e pull request.
+O GitHub Actions (`.github/workflows/testes.yml`) roda API, frontend, contratos e navegador em todo push e pull request.
 
 Os testes cobrem:
 
@@ -592,18 +606,18 @@ Rotas com o prefixo `/api`. Os testes ficam em `tests/`.
 
 | Requisito | Rotas | Testes |
 |---|---|---|
-| Beneficiários com percentuais, instruções e histórico; o titular altera e revoga | `POST /titular/instrucoes`, `POST /titular/instrucoes/revogar`, `GET /titular/sucessao` | `test_01`, `test_02`, `test_04`, `test_05`, `test_05b`, `test_08_instrucao_por_beneficiario…`, `test_10_api_aceita_observacao…` |
-| Comunicação do evento (como a estrutura fica sabendo) | `POST /eventos`, `POST /casos/{id}/documentos`, `POST /sistema/verificar-inatividade` | `test_08_inatividade_gera_so_prova_de_vida…`, `test_um_caso_aberto_por_titular`, `test_evento_em_B_exige_apostila…` |
-| Localizar o beneficiário, inclusive quem não sabia | `GET /caixa-de-entrada`, `POST /acesso`, `GET /assessor/fila`, `POST /quinhoes/{id}/contatos`, `POST /publico/sou-beneficiario` | `test_aviso_sai_pelos_canais…`, `test_antes_de_7_dias…`, `test_assessor_registra_contato…`, `test_pagina_publica_nunca_confirma`, `test_jornada_da_sofia_pela_api` |
-| Verificação: documentos, atestado, identidade com facial simulado | `POST /quinhoes/{id}/identidade`, `POST /quinhoes/{id}/documentos` | `test_12`, `test_13`, `test_13b`, `test_13c` |
-| Mais de uma pessoa de confiança (2 de 3) | `POST /casos/{id}/confirmacoes`, `POST /casos/{id}/recusas`, `POST /casos/{id}/arquivamento` | `test_09`, `test_10`, `test_11`, `test_cada_guardiao_se_manifesta_uma_vez`, `test_duas_recusas_tornam_k_impossivel…` |
-| Prazo de contestação | `POST /casos/{id}/contestacoes`, `POST /contestacoes/{id}/decisao` | `test_22`, `test_22b`, `test_22c`, `test_23`, `test_execucao_antes_do_prazo_e_bloqueada…` |
-| Motor de jurisdições com parecer justificado | `GET /quinhoes/{id}` (parecer), `POST /motor/simular`, `GET /regras` | `test_14` a `test_19`, `test_parecer_guarda_versoes_das_regras` |
-| Portabilidade ou resgate com penalidade calculada e explicada | `GET /quinhoes/{id}/simulacao`, `POST /quinhoes/{id}/escolha`, `POST /quinhoes/{id}/executar` | `test_penalidade_e_explicada`, `test_fluxo_completo_almeida`, `test_conta_da_venda_da_sofia…` |
-| Trilha: quem registrou, confirmou, quando, regra e execução | `GET /auditoria`, `GET /auditoria/verificar` | `test_26`, `test_toda_transicao_gera_evento…`, `test_trilha_sem_dados_pessoais`, `test_recusa_fica_registrada` |
-| Duas famílias em países diferentes, com menor, conflito e regra local que impede recebimento direto | `POST /demo/sandbox`, `GET /demo/personas`, `GET /demo/roteiro`, `POST /demo/roteiro/{jornada}/passos/{n}` | `test_21`, `test_22`, `test_14`, `test_cada_passo_do_roteiro_funciona_de_verdade`, `test_jornada_inteira_pelo_tour_confere_em_todos_os_passos` |
-| Estados e transições explícitos, com testes | `GET /maquinas` | `test_toda_transicao_gera_evento…`, `test_27_nenhuma_transferencia_fora_das_regras` |
-| Confirmações concorrentes e revogação | (serviço) | `test_11`, `test_24`, `test_25`, `test_concorrente_*` (4 testes) |
+| Beneficiários com percentuais, instruções e histórico; o titular altera e revoga | `POST /titular/instrucoes`, `POST /titular/instrucoes/revogar`, `GET /titular/sucessao` | `tests/test_cadastro.py` |
+| Comunicação do evento (como a estrutura fica sabendo) | `POST /eventos`, `POST /casos/{id}/documentos`, `POST /sistema/verificar-inatividade` | `tests/test_evento.py`, `tests/test_acompanhamento_evento.py` |
+| Localizar o beneficiário, inclusive quem não sabia | `GET /caixa-de-entrada`, `POST /acesso`, `GET /assessor/fila`, `POST /quinhoes/{id}/contatos`, `POST /publico/sou-beneficiario` | `tests/test_busca_ativa.py`, `tests/test_canais.py`, `tests/test_api_fluxo.py` |
+| Verificação: documentos, atestado, identidade com facial simulado | `POST /quinhoes/{id}/identidade`, `POST /quinhoes/{id}/documentos` | `tests/test_verificacao_motor.py` |
+| Mais de uma pessoa de confiança (2 de 3) | `POST /casos/{id}/confirmacoes`, `POST /casos/{id}/recusas`, `POST /casos/{id}/arquivamento` | `tests/test_evento.py`, `tests/test_recusa_guardiao.py` |
+| Prazo de contestação | `POST /casos/{id}/contestacoes`, `POST /contestacoes/{id}/decisao` | `tests/test_excecoes.py`, `tests/test_execucao.py` |
+| Motor de jurisdições com parecer justificado | `GET /quinhoes/{id}` (parecer), `POST /motor/simular`, `GET /regras` | `tests/test_verificacao_motor.py` |
+| Portabilidade ou resgate com penalidade calculada e explicada | `GET /quinhoes/{id}/simulacao`, `POST /quinhoes/{id}/escolha`, `POST /quinhoes/{id}/executar` | `tests/test_execucao.py`, `tests/test_mercado_api.py` |
+| Trilha: quem registrou, confirmou, quando, regra e execução | `GET /auditoria`, `GET /auditoria/verificar` | `tests/test_auditoria.py`, `tests/test_recusa_guardiao.py` |
+| Duas famílias em países diferentes, com menor, conflito e regra local que impede recebimento direto | `POST /demo/sandbox`, `GET /demo/personas`, `GET /demo/roteiro`, `POST /demo/roteiro/{jornada}/passos/{n}` | `tests/test_roteiro.py`, `tests/test_tour.py`, `tests/test_excecoes.py` |
+| Estados e transições explícitos, com testes | `GET /maquinas` | `tests/test_invariantes.py`, `tests/test_auditoria.py` |
+| Confirmações concorrentes e revogação | (serviço) | `tests/test_evento.py`, `tests/test_execucao.py`, `tests/test_recusa_guardiao.py` |
 | Documento sobre o que o sistema resolve e o que depende da lei | — | [`docs/o-que-resolve.md`](docs/o-que-resolve.md) |
 
 ### O que o guia pede testar
@@ -621,7 +635,7 @@ Rotas com o prefixo `/api`. Os testes ficam em `tests/`.
 
 | Extra | Rotas | Testes |
 |---|---|---|
-| Prazo de contestação antes de executar | `POST /quinhoes/{id}/executar` | `test_execucao_antes_do_prazo_e_bloqueada_com_motivo` |
+| Prazo de contestação antes de executar | `POST /quinhoes/{id}/executar` | `tests/test_excecoes.py`, `tests/test_execucao.py` |
 | Revogação pelo titular | `POST /titular/prova-de-vida`, `POST /titular/instrucoes/revogar` | `test_revogacao_pelo_titular_antes_da_execucao`, `test_05b` |
 | Guardiões substituíveis | `POST /titular/instrucoes` | `test_07_substituir_guardiao` |
 | Beneficiário menor | `POST /acesso` (representante) | `test_21`, `test_21b`, `test_menor_nao_vende` |
@@ -651,7 +665,7 @@ Detalhes em [`docs/o-que-resolve.md`](docs/o-que-resolve.md).
 - **Biometria simulada.** O reconhecimento facial é um placar enviado pelo front (`placar_facial_simulado`). Não há câmera nem modelo de visão.
 - **Regras fictícias.** As Jurisdições A, B e C e a estrutura Lina Global são hipóteses didáticas e não representam a lei de nenhum país.
 - **Valor calculado na data da execução.** Penalidade e líquido são recalculados no dia da execução e podem diferir do simulado no dia da escolha. A cota fica em US$ 10, sem marcação a mercado nem câmbio.
-- **Mercado secundário em duas camadas.** Os contratos foram testados localmente com Foundry. O roteiro `contracts/demo/demo-rede-de-teste.sh` permite implantá-los em rede de teste e demonstrar operações aprovadas e bloqueadas. A implantação em Sepolia e os links do explorador ainda precisam ser comprovados. A demo pública usa o espelho no cartório, com as mesmas regras e códigos, sem chamar a rede a cada operação. A cotação de tela é fixa na demo, e a prova de reservas do D-9 não foi feita.
+- **Mercado secundário em duas camadas.** Os contratos foram testados localmente com Foundry. O roteiro `contracts/demo/demo-rede-de-teste.sh` permite implantá-los em rede de teste e demonstrar operações aprovadas e bloqueadas. O workflow de 04/12/2026 registrou a implantação dos cinco contratos e os recibos públicos (veja o guia de implantação); a jornada completa de operações do mercado em rede ainda não foi comprovada. A demo pública usa o espelho no cartório, com as mesmas regras e códigos, sem chamar a rede a cada operação. A cotação de tela é fixa na demo, e a prova de reservas do D-9 não foi feita.
 - **Documentos, emissores, custodiantes e canais de mensagem são simulados.** Não há integração com cartórios, registros civis, bancos, e-mail, SMS ou WhatsApp reais: tudo cai na caixa de entrada simulada.
 - **Demo temporária.** O banco SQLite do plano gratuito do Render é apagado a cada reinício, e os sandboxes expiram em 24 horas. O relógio da demo nunca volta para antes de um registro já feito.
 - **Âncora opcional.** Só funciona com o contrato implantado na Sepolia e as variáveis configuradas. Ligada, é automática após cada execução de quinhão (com tetos por sandbox e por hora) e também sob demanda. A confirmação depende da rede de teste: se ela demorar mais de 60 s, o evento fica registrado como "pendente", e o Etherscan mostra o estado final.
@@ -672,7 +686,7 @@ Só licenças permissivas, nada copyleft (sem GPL, LGPL, AGPL ou MPL). A lista c
 | OpenZeppelin Contracts 5.1 (copiados em `contracts/lib`) | MIT |
 | forge-std 1.9.4 (copiado em `contracts/lib`, usado sob MIT) | MIT ou Apache-2.0 |
 | Front (HTML, CSS e JavaScript próprios, sem dependências nem build) | MIT (este repositório) |
-| Fontes DM Sans e Manrope (carregadas do Google Fonts, não copiadas) | SIL Open Font License 1.1 |
+| Open Sans (arquivos locais em `frontend/src/fonts` e `frontend/dist/fonts`) | Apache-2.0 (veja LICENSE.txt e NOTICE.txt) |
 | Mascote Lina | Uso conforme orientações do Hacklab Glina |
 
 Os testes da API **não** usam `httpx`, porque ele depende do `certifi` (MPL-2.0). No lugar dele, usam um cliente ASGI próprio, só com a biblioteca padrão (`tests/cliente.py`).
@@ -686,7 +700,7 @@ A equipe utilizou ferramentas de inteligência artificial como apoio ao desenvol
 
 As ferramentas foram utilizadas como apoio à implementação, não como autoridade jurídica. As regras, dados e personagens da demonstração são fictícios. A equipe é responsável por revisar o resultado, validar o funcionamento por meio dos testes e verificar as licenças e os termos de uso aplicáveis ao material entregue.
 
-Antes da submissão, a equipe deverá confirmar se houve uso de outras ferramentas de IA nos testes, no vídeo ou nos slides, complementando esta declaração se necessário.
+Os [Termos de Uso da OpenAI](https://openai.com/policies/terms-of-use/) e as [informações oficiais da Anthropic sobre direitos de saída](https://www.anthropic.com/transparency/voluntary-commitments), juntamente com os [termos aplicáveis ao serviço utilizado](https://www.anthropic.com/legal), reconhecem direitos dos usuários sobre os resultados gerados, sujeitos à legislação e às condições contratuais. Isso permite licenciar à Glina as contribuições originais sobre as quais a equipe detém direitos, observadas as licenças dos componentes de terceiros. A declaração não transfere direitos de terceiros nem substitui a conferência das condições específicas do edital.
 
 ## Equipe e créditos
 
@@ -696,7 +710,7 @@ Antes da submissão, a equipe deverá confirmar se houve uso de outras ferrament
 | **Davi Henrique Vianna Braum** | Frontend — desenvolvimento da interface, experiência do usuário, responsividade, acessibilidade e identidade visual. |
 | **Eduardo Grossi Prequero** | Testes e colaboração transversal — validação dos fluxos, identificação de falhas e apoio às demais etapas do desenvolvimento. |
 
-**Hacklab Glina 2026 — Desafio 06: Cartório Digital.** A equipe confirma que está definitivamente formada na plataforma e que obteve o bônus de 10 pontos relativo ao check-in da live de 27/11/2026.
+**Hacklab Glina 2026 — Desafio 06: Cartório Digital.**
 
 **Referências:**
 - [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)

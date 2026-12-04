@@ -1,5 +1,22 @@
 # Implantação em Sepolia — Meu Cartório
 
+### Implantação confirmada pelo GitHub Actions — 04/12/2026
+
+A [execução 47426666663](https://github.com/dugrossi/HackathonGlina/actions/runs/47426666663), no commit `350ad4b9f1e3484170ad1ca75cbd8b742c34cb52`, concluiu com sucesso as etapas de validação (85 testes Foundry), implantação em Sepolia e publicação de evidências. O relatório do job registra estes endereços e recibos públicos:
+
+| Contrato | Endereço | Criação |
+|---|---|---|
+| AncoraAuditoria | [0xbB66443cb7E454d2266780bCc74daD95cd3F2782](https://sepolia.etherscan.io/address/0xbB66443cb7E454d2266780bCc74daD95cd3F2782) | [Recibo](https://sepolia.etherscan.io/tx/0x7728c127c5fdbbf9e170c452f4888b61fefa3051530243a0f2930cc5f21bf1e2) |
+| RegistroCarteiras | [0x345A78509c5D901cb215eDA121Fc115Dcc2c66c4](https://sepolia.etherscan.io/address/0x345A78509c5D901cb215eDA121Fc115Dcc2c66c4) | [Recibo](https://sepolia.etherscan.io/tx/0x6bb89f4eaf88e311db0ce0a8b8271899792f1871cb3be72cac0193090afebd1d) |
+| CotaLina | [0x099616B7BD60858fcB3AdD15B74d4486511Cc2F8](https://sepolia.etherscan.io/address/0x099616B7BD60858fcB3AdD15B74d4486511Cc2F8) | [Recibo](https://sepolia.etherscan.io/tx/0x4e31b999e9f62f46bbd4bf2fa597d8a18f2416b005d375241cb5aa5f6ce941dc) |
+| DolarTeste | [0x5E0e01Aeb18fb52d88Cf66Dbb05dD17a4Fca095D](https://sepolia.etherscan.io/address/0x5E0e01Aeb18fb52d88Cf66Dbb05dD17a4Fca095D) | [Recibo](https://sepolia.etherscan.io/tx/0x5158ae9c3e92db319fbf0e0f5671bf80dcb0aa65dfc8cd2144972eac742e3122) |
+| MercadoSecundario | [0xf2D6F4D9A69818E28Fb80bBdc4616994595ff366](https://sepolia.etherscan.io/address/0xf2D6F4D9A69818E28Fb80bBdc4616994595ff366) | [Recibo](https://sepolia.etherscan.io/tx/0x11e425bc6c1dfee8ee98ffe71a35a5855a411b65fcbc8a2d3dba5e81c23ff42a) |
+
+- [Recibo da ancoragem sintética confirmada no relatório](https://sepolia.etherscan.io/tx/0x2a426cd181f28a637b90b0d56576392863c60c49b35f979458d987fb33b04af8). Não corresponde à trilha da jornada Sofia.
+- [Configuração pública da demo](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora). A equipe informou outro endereço de âncora para a demo: [0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693](https://sepolia.etherscan.io/address/0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693), com ancoragem relatada no [bloco 12271851](https://sepolia.etherscan.io/block/12271851). Não confundir os dois endereços; o contrato atualmente configurado no servidor e o hash completo da transação da Sofia ainda precisam de conferência independente.
+
+Os registros da execução comprovam o sucesso do workflow, não uma verificação independente deste documento no explorador. A implantação dos contratos não comprova a jornada completa de operações do mercado secundário na rede; o portal continua usando o espelho didático local. Não há prova de reservas do D-9.
+
 ### Verificação de 3 de dezembro de 2026 (horário de São Paulo)
 
 Os históricos do workflow na equipe e na fork indicavam zero execuções. Na consulta feita com um sandbox da demo pública, a API retornou `ativa: false`, `contrato: null` e as três variáveis de configuração ausentes. Nenhum endereço ou recibo público foi identificado nessa verificação.

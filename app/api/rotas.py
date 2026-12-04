@@ -947,7 +947,7 @@ def verificar(request: Request, sb: str = SB):
     return _ler(request, sb, None, lambda s, _: auditoria.verificar(s, sb))
 
 
-@r.get("/auditoria/invariantes", tags=["auditoria"], summary="Confere as 8 invariantes agora")
+@r.get("/auditoria/invariantes", tags=["auditoria"], summary="Confere as 12 invariantes agora")
 def invariantes(request: Request, sb: str = SB):
     from app.servicos import invariantes as inv
 
