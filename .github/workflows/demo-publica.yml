@@ -2,14 +2,13 @@ name: Verificação da demonstração pública
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/demo-publica.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   leitura:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +22,7 @@ jobs:
           import hashlib, json, os, time, urllib.request
           from pathlib import Path
           from urllib.parse import urlsplit
-          import subprocess
+          import subprocess, socket
           base = "https://cartorio-digital-p2f1.onrender.com"
           def get(path, max_size=3000000):
               req = urllib.request.Request(base + path, headers={"User-Agent":"Cartorio-Glina-Smoke/1.0", "Accept-Encoding":"identity"})
@@ -37,8 +36,21 @@ jobs:
           linhas = ["## Demonstração pública (somente leitura)", "Candidata local: " + subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip(), ""]
           status = 0
           try:
+              addresses = sorted({item[4][0] for item in socket.getaddrinfo(urlsplit(base).hostname, 443)})
+              linhas.append('DNS: ' + ', '.join(addresses))
+          except OSError as e:
+              linhas.append('DNS: ' + str(e))
+          try:
               start = time.monotonic()
-              health = json.loads(get("/api/saude", 100000))
+              for attempt in range(3):
+                  try:
+                      health = json.loads(get("/api/saude", 100000))
+                      break
+                  except (OSError, ValueError) as e:
+                      linhas.append(f"Tentativa de saúde {attempt + 1}/3: {type(e).__name__}: {e}")
+                      if attempt == 2:
+                          raise
+                      time.sleep(10)
               if health.get("ok") is not True:
                   raise ValueError("Resposta de saúde inesperada")
               linhas.append("API de saúde: OK; latência observada %.1f s (inclui eventual cold start)." % (time.monotonic()-start))
@@ -56,7 +68,7 @@ jobs:
               if status:
                   linhas.append("A demo responde, mas não serve exatamente os arquivos desta candidata. Não foi feito deploy.")
           except Exception as e:
-              linhas.append("Verificação incompleta: " + type(e).__name__)
+              linhas.append("Verificação incompleta: " + type(e).__name__ + ": " + str(e))
               status = 1
           finally:
               linhas.append("Nenhuma sandbox criada, nenhum documento enviado, nenhuma alteração publicada. Não testa jornadas remotas nem identidade do backend.")
