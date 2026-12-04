@@ -22,6 +22,26 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements-dev.txt -r requirements-ancora.txt
       - run: python -m pytest -q
+      - name: API tester em ambiente local isolado
+        run: |
+          set -euo pipefail
+          DATABASE_URL=sqlite:///./api-tester-ci.db SANDBOX_LIMITE_POR_HORA=1000 ANCORA_AUTOMATICA=0 uvicorn app.main:app --host 127.0.0.1 --port 8766 > api-tester-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          ready=false
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8766/api/saude; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          python api_tester.py --base-url http://127.0.0.1:8766 --include-destructive --out-dir api-tester-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-tester-relatorio
+          path: |
+            api-tester-report/
+            api-tester-server.log
 
   front:
     runs-on: ubuntu-latest

@@ -1,4 +1,4 @@
-"""As 8 invariantes — o que NUNCA pode acontecer — checadas de forma independente.
+"""As 12 invariantes — o que NUNCA pode acontecer — checadas de forma independente.
 
 Este verificador NÃO reaproveita a lógica dos serviços: ele relê o banco e a
 trilha e reconstrói os fatos. Se um serviço tiver bug, o verificador acusa.
