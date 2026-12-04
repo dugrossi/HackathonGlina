@@ -33,9 +33,10 @@ jobs:
           node-version: "22"
       - run: node --check frontend/src/app.js
       - run: node frontend/tests/startup.mjs
+      - run: node frontend/tests/wallet-demo.cjs
       - name: dist é cópia de src (o que o FastAPI serve)
         run: |
-          for f in index.html styles.css app.js; do
+          for f in index.html styles.css app.js wallet-demo.js; do
             cmp frontend/src/$f frontend/dist/$f || { echo "frontend/dist/$f diferente de frontend/src/$f: copie src para dist"; exit 1; }
           done
 
@@ -77,6 +78,7 @@ jobs:
           done
           test "$ready" = true
           node frontend/tests/browser.mjs
+          node frontend/tests/wallet-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

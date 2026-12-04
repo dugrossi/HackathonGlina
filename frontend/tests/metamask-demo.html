@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MetaMask — simulação</title>
+<main><h1>MetaMask — simulação educacional</h1><p>Nenhuma carteira real ou transação é utilizada.</p><p id="status" role="status">Desconectado</p><button id="connect">Simular conexão</button> <button id="network" disabled>Simular rede Sepolia</button> <button id="disconnect" disabled>Desconectar</button></main>
+<script>
+"use strict";
+const status=document.getElementById("status"),connect=document.getElementById("connect"),network=document.getElementById("network"),disconnect=document.getElementById("disconnect");
+let connected=false,sepolia=false;
+function render(){status.textContent=connected?"Conta fictícia DEMO-001 · "+(sepolia?"Sepolia simulada":"Rede de demonstração"):"Desconectado";connect.disabled=connected;network.disabled=!connected||sepolia;disconnect.disabled=!connected;}
+connect.onclick=()=>{connected=true;sepolia=false;render();};
+network.onclick=()=>{if(connected){sepolia=true;render();}};
+disconnect.onclick=()=>{connected=false;sepolia=false;render();};
+render();
+</script></html>

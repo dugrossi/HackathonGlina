@@ -154,6 +154,7 @@ jobs:
         run: |
           node --check frontend/src/app.js
           node frontend/tests/startup.mjs
+          node frontend/tests/wallet-demo.cjs
           diff -r frontend/src frontend/dist
 
       - name: Contratos e invariantes
@@ -180,6 +181,7 @@ jobs:
           done
           test "$ready" = true
           node frontend/tests/browser.mjs
+          node frontend/tests/wallet-browser.mjs
 
       - name: Registrar sucesso para a mesma combinação de commits
         if: success() && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
