@@ -7,3 +7,5 @@ sqlalchemy==2.1.9       # MIT
 pydantic==2.14.4        # MIT
 pyyaml==6.0.4           # MIT
 cryptography==50.0.2    # Apache-2.0 OU BSD-3-Clause
+# Compatibilidade com a telemetria do FastAPI (versao aprovada no CI).
+opentelemetry-api==1.45.3  # Apache-2.0
