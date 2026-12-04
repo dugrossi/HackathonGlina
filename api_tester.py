@@ -1336,7 +1336,7 @@ def main():
     for i in falhas[:15]:
         print(f"  FALHA [{i['bloco']}] {i['nome']}\n        {i['detalhe'][:200]}")
     for i in avisos[:30]:
-        print(f"  AVISO [{i[\'bloco\']}] {i[\'nome\']}")
+        print(f"  AVISO [{i['bloco']}] {i['nome']}")
     return 1 if falhas else 0
 
 
