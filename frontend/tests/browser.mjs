@@ -107,6 +107,8 @@ async function journey(id, viewport, total) {
 try {
   const portal = await browser.newContext({viewport:{width:390,height:844}});
   const page = await portal.newPage();
+  const writesBeforeSandbox=[];
+  page.on('request', request => { if (!['GET','HEAD'].includes(request.method())) writesBeforeSandbox.push(request.method()); });
   await page.goto(base);
   await page.setViewportSize({width:320,height:740});
   const evidence=page.getByRole('region',{name:'Conheça e confira o protótipo'});
@@ -114,7 +116,8 @@ try {
   assert.equal(await evidence.getByRole('link').count(),4);
   assert.equal(await evidence.getByRole('link',{name:/Vídeo de apresentação/}).getAttribute('href'),'https://youtu.be/rgT-EFvOS4c');
   assert.equal(await evidence.getByRole('link',{name:/Configuração pública/}).getAttribute('href'),'/api/publico/ancora');
-  assert.equal(await page.evaluate(()=>sessionStorage.getItem('cd.sandbox')),null);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('cd.sandbox') || ''),'','Entrada pública não pode criar sandbox');
+  assert.deepEqual(writesBeforeSandbox,[],'Entrada pública não pode enviar mutações');
   await auditPage(page,'portal','entrada estreita 320px');
   await page.setViewportSize({width:1920,height:1080});
   await page.locator('#contrastToggle').click();

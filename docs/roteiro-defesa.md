@@ -14,7 +14,7 @@ O Meu Cartório conecta a intenção do titular à execução sucessória, respe
 |---|---|---|
 | 0:00–0:25 | Página inicial | Sofia não sabe que foi indicada. O portal tem a área de conta e um sandbox independente para a avaliação. |
 | 0:25–0:55 | Aviso e parecer de Sofia | O aviso é discreto; a identidade vem antes da exposição do quinhão. O motor compara as regras e explica documentos e bloqueios. |
-| 0:55–1:20 | Moretti e regras | Menores e contestações exigem revisão humana. Compare jurisdições A/B/C e mostre a configuração declarativa de regras. |
+| 0:55–1:20 | Moretti e regras | Mostre a proteção dos menores e as exigências de revisão humana e contestação. Compare jurisdições A/B/C e mostre a configuração declarativa de regras. |
 | 1:20–1:50 | Saída e mercado | Portabilidade, resgate e venda no mercado secundário respeitam elegibilidade e limites. O D-9 tem interface para cotas permissionadas; a movimentação na demo web é simulada. |
 | 1:50–2:20 | Auditoria | Mostre o hash, o recibo de testnet se estiver disponível e a recusa ao detectar adulteração. A blockchain prova o registro de um hash, não a validade jurídica de uma sucessão. |
 | 2:20–2:45 | Evidências de CI | Informe os resultados abaixo. Não some verificações de naturezas diferentes como se fossem uma única métrica. |
@@ -46,3 +46,7 @@ Não há resultados de usuários externos registrados neste roteiro. Para uma av
 ## Limites de viabilidade
 
 A versão é educacional, não um cartório oficial nem uma aplicação de custódia. Em produção ainda seriam necessários autenticação real e identidade verificada, processo jurídico aplicável, armazenamento durável, integração com sistemas institucionais e análise de segurança e privacidade. A conta da demo fica no navegador e não equivale a login de produção. O benefício de negócio é a possibilidade de reduzir retrabalho e incerteza; não há medida empírica de economia validada.
+
+## Verificação pública reproduzível
+
+Execute, a partir da raiz, `python scripts/verificar_demo_publica.py --exigir-ancora` (Python 3.10+; sem dependências externas). O script faz somente GET, verifica o formato público da configuração Sepolia, compara os arquivos estáticos por SHA-256 e relata explicitamente divergências. Use `--exigir-igualdade` somente quando a revisão deveria estar publicada. A candidata pós-submissão não deve ser considerada publicada se os arquivos divergirem. O comando não cria sessões, não faz transações e não comprova confirmação na rede.
