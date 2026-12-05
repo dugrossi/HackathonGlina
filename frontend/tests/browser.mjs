@@ -12,6 +12,10 @@ async function auditPage(page, id, step) {
     console.log('Contraste:', JSON.stringify(result.violations.filter(v=>v.id==='color-contrast').flatMap(v=>v.nodes.map(n=>({target:n.target,summary:n.failureSummary})))));
   }
   const overflow=await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth));
+  if (overflow > 2) {
+    const culprits = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => !el.closest('.table-wrap') && el.getBoundingClientRect().right > document.documentElement.clientWidth + 2).slice(0, 20).map(el => ({tag:el.tagName, class:el.getAttribute('class'), right:Math.round(el.getBoundingClientRect().right)})));
+    console.log('Elementos fora da viewport:', JSON.stringify({journey:id,step,culprits}));
+  }
   a11y.push({journey:id,step,overflow,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});
 }
 
