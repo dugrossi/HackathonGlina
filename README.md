@@ -40,7 +40,7 @@ Tudo fica numa trilha de auditoria encadeada por hashes, que permite detectar ad
 
 **Para conferir sem criar sessão:** [Saúde da API](https://cartorio-digital-p2f1.onrender.com/api/saude) · [Configuração pública da âncora](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora) · [Recibos e distinção entre contratos de âncora](docs/implantacao-sepolia.md). A consulta de configuração não comprova por si só uma transação confirmada.
 
-Para preparar a demonstração oral, consulte o [roteiro de defesa e evidências](docs/roteiro-defesa.md), material de apoio preparado após o encerramento da submissão. Não altera a versão entregue.
+Para preparar a demonstração oral, consulte o [roteiro de defesa e evidências](docs/roteiro-defesa.md) e o [plano de piloto institucional e critérios de impacto](docs/plano-piloto.md), materiais de apoio preparados após o encerramento da submissão. Não alteram a versão entregue.
 
 ---
 
