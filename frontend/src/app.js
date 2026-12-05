@@ -281,11 +281,19 @@
     } finally {
       clearTimeout(timeout);
     }
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = { mensagem: text }; }
-    if (!response.ok) {
-      const err = new Error(data?.mensagem || data?.detail || `Não foi possível concluir a operação (${response.status}).`);
-      err.status = response.status; err.data = data; throw err;
+    let data = null, jsonValido = false;
+    try { data = JSON.parse(text); jsonValido = true; } catch { /* Proxy pode retornar HTML; nunca tratar como dado da API. */ }
+    if (!response.ok || !jsonValido) {
+      const mensagem = typeof data?.mensagem === 'string' ? data.mensagem : typeof data?.detail === 'string' ? data.detail : '';
+      const fallback = response.ok
+        ? 'O servidor retornou uma resposta inesperada. Confira o estado da operação antes de tentar novamente.'
+        : response.status >= 500
+          ? 'Servidor temporariamente indisponível. Confira o estado da operação antes de tentar novamente.'
+          : `Não foi possível concluir a operação (${response.status}).`;
+      const err = new Error(mensagem || fallback);
+      err.status = response.ok ? 502 : response.status;
+      err.data = jsonValido && data && typeof data === 'object' ? data : null;
+      throw err;
     }
     return data;
   }

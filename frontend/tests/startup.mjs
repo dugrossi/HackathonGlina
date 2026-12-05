@@ -28,7 +28,7 @@ async function checkStartup(source) {
       let body = Object.hasOwn(responses,path)?responses[path]:path.endsWith('/personas')?[{chave:'pedro',nome:'Pedro',tipo:'cliente'}]:{};
       if (typeof body === 'function') body = await body(options);
       const status = body?.httpStatus || 200;
-      return {ok:status>=200&&status<300,status,text:async()=>JSON.stringify(body)};
+      return {ok:status>=200&&status<300,status,text:async()=>typeof body?.rawText==='string'?body.rawText:JSON.stringify(body)};
     };
     const start = source.replace('  loadSession().catch(error => {','  return { loadSession, enterDemo, openLogin, render, state, validateIndications, beneficiaryRow, renderLanding, renderLogin, applyAccessibility, registerAccount, authenticateAccount, linkAccount, finishPortalLogin, renderAccess, renderOffer, renderMarket, renderOwner, renderQuinhao, renderRules, renderDemo, allowedPage, titleCase, tourPage, renderMachines, renderAudit, renderContest, renderReceipt, refusalHtml, rotulo, est, validatePublicContact, renderPublicBeneficiary, renderAnalyst, renderExecutor };\n  loadSession().catch(error => {');
     if (start === source) throw Error('Test hook missing');
@@ -60,6 +60,12 @@ async function checkStartup(source) {
   const unavailable = fixture({}, {...ready,'/api/saude':{httpStatus:503,mensagem:'Servidor indisponível'}});
   await unavailable.app.enterDemo();
   assert(unavailable.root.innerHTML.includes('Tentar novamente')&&!unavailable.root.innerHTML.includes('page-loading')&&!unavailable.calls.includes('/api/demo/sandbox'),'Falha do servidor sem recuperação visual');
+  const proxy = fixture({}, {...ready,'/api/saude':{httpStatus:503,rawText:'<html>ERRO DE PROXY INTERNO</html>'}});
+  await proxy.app.enterDemo();
+  assert(proxy.root.innerHTML.includes('Servidor temporariamente indisponível') && !proxy.root.innerHTML.includes('ERRO DE PROXY INTERNO') && !proxy.calls.includes('/api/demo/sandbox'),'HTML de erro do proxy não deve vazar nem permitir criação');
+  const proxyOk = fixture({}, {...ready,'/api/demo/sandbox':{rawText:'<html>RESPOSTA INVÁLIDA</html>'}});
+  await proxyOk.app.enterDemo();
+  assert(proxyOk.root.innerHTML.includes('resposta inesperada') && !proxyOk.root.innerHTML.includes('RESPOSTA INVÁLIDA') && !proxyOk.app.state.sandbox,'HTML HTTP 200 não pode ser tratado como sessão criada');
   const invalid = fixture({}, {...ready,'/api/demo/sandbox':{}});
   await invalid.app.enterDemo();
   assert(invalid.root.innerHTML.includes('Não foi possível abrir o sandbox')&&!invalid.app.state.sandbox,'Resposta inválida adotada');
