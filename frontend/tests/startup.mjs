@@ -69,7 +69,7 @@ async function checkStartup(source) {
   assert(publicHtml.includes('15, 30 ou 45 dias') && publicHtml.includes('45</strong> em Cora'), 'Prazo público da jurisdição C ausente');
   assert(publicHtml.includes('2 de 3 em Aurora e Bruma; 3 de 3 em Cora'), 'Quórum público impreciso');
   assert(publicHtml.includes('Cora é um exemplo que pode ser cadastrado') && publicHtml.includes('US$ 25 mil'), 'Regra opcional de Cora apresentada como inicial ou incompleta');
-  assert(publicHtml.includes('https://youtu.be/rgT-EFvOS4c') && publicHtml.includes('href="/api/publico/ancora"'), 'Evidências públicas inacessíveis');
+  assert(publicHtml.includes('https://youtu.be/9t8GzZG3a-0') && publicHtml.includes('href="/api/publico/ancora"'), 'Evidências públicas inacessíveis');
   assert(landing.calls.length === 0, 'Evidências públicas não devem iniciar sessão ou chamar a rede');
   assert(landing.app.renderLogin().includes('armazenada apenas neste navegador'), 'Limite da conta local deve estar explícito');
   const demoPeople = [{chave:'pedro',nome:'Pedro',tipo:'cliente'}];

@@ -32,7 +32,7 @@ Resultados do CI oficial no commit `4429550fa8f285fcbd23a03dfb31504871501fa5`, i
 
 ## Preparação antes de demonstrar
 
-1. Abra o [pitch](https://youtu.be/rgT-EFvOS4c), a [demo pública](https://cartorio-digital-p2f1.onrender.com/) e os links de CI.
+1. Abra o [pitch](https://youtu.be/9t8GzZG3a-0), a [demo pública](https://cartorio-digital-p2f1.onrender.com/) e os links de CI.
 2. A consulta de [saúde](https://cartorio-digital-p2f1.onrender.com/api/saude) pode levar até 90 segundos em inicialização a frio. Faça o aquecimento antes da apresentação, se permitido.
 3. Consulte o [estado da configuração da âncora](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora) sem abrir um sandbox. Não trate `configurada: true` como prova da confirmação de uma transação.
 4. Para apresentar a âncora atribuída à jornada Sofia, abra o [recibo da transação no bloco 12271851](https://sepolia.etherscan.io/tx/0x36211e8c7bd9724245cc833ffc185969254d268279bbb24fd3da953ae5bd12a2). O [relatório de implantação](implantacao-sepolia.md) identifica separadamente a ancoragem sintética do teste de implantação.
