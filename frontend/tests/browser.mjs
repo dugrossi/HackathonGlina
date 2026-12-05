@@ -130,7 +130,7 @@ try {
   const evidence=page.getByRole('region',{name:'Conheça e confira o protótipo'});
   await visible(evidence);
   assert.equal(await evidence.getByRole('link').count(),4);
-  assert.equal(await evidence.getByRole('link',{name:/Vídeo de apresentação/}).getAttribute('href'),'https://youtu.be/rgT-EFvOS4c');
+  assert.equal(await evidence.getByRole('link',{name:/Vídeo de apresentação/}).getAttribute('href'),'https://youtu.be/9t8GzZG3a-0');
   assert.equal(await evidence.getByRole('link',{name:/Configuração pública/}).getAttribute('href'),'/api/publico/ancora');
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('cd.sandbox') || ''),'','Entrada pública não pode criar sandbox');
   assert.deepEqual(writesBeforeSandbox,[],'Entrada pública não pode enviar mutações');

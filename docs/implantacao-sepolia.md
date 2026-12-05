@@ -2,9 +2,9 @@
 
 ### Consulta pública — 05/12/2026, 06h15 (Brasília)
 
-A [verificação GET da candidata na fork](https://github.com/westery00/HackathonGlina-davi/actions/runs/47503207072) confirmou que o servidor público declarou a rede Sepolia (chain ID esperado 11155111), a âncora e a ancoragem automática como configuradas, com o endereço [0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693](https://sepolia.etherscan.io/address/0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693). A saúde respondeu em 27,2 s, incluindo eventual inicialização a frio. O HTML, JS e CSS públicos eram diferentes dos da candidata pós-submissão, como esperado: nenhum deploy dessa candidata foi realizado.
+A [verificação pública de 05/12](https://github.com/westery00/HackathonGlina-davi/actions/runs/47503207072) confirmou que o servidor público declarou a rede Sepolia (chain ID esperado 11155111), a âncora e a ancoragem automática como configuradas, com o endereço [0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693](https://sepolia.etherscan.io/address/0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693). A saúde respondeu em 27,2 s, incluindo eventual inicialização a frio.
 
-A consulta não executou jornadas, não enviou dados, não consultou o RPC e não comprova por si só a confirmação de uma transação. Não foi possível consultar diretamente o explorador para identificar o hash completo da jornada Sofia; o bloco relatado permanece uma referência a conferir. O contrato declarado confirma o endereço de configuração informado pela equipe, não o endereço do job de implantação de 04/12.
+O endereço acima é o contrato usado pela demo. Uma consulta ao RPC da Sepolia confirmou o evento `Ancorado` nesse contrato no bloco 12271851 e o sucesso da [transação](https://sepolia.etherscan.io/tx/0x36211e8c7bd9724245cc833ffc185969254d268279bbb24fd3da953ae5bd12a2).
 
 ### Implantação confirmada pelo GitHub Actions — 04/12/2026
 
@@ -19,7 +19,7 @@ A [execução 47426666663](https://github.com/dugrossi/HackathonGlina/actions/ru
 | MercadoSecundario | [0xf2D6F4D9A69818E28Fb80bBdc4616994595ff366](https://sepolia.etherscan.io/address/0xf2D6F4D9A69818E28Fb80bBdc4616994595ff366) | [Recibo](https://sepolia.etherscan.io/tx/0x11e425bc6c1dfee8ee98ffe71a35a5855a411b65fcbc8a2d3dba5e81c23ff42a) |
 
 - [Recibo da ancoragem sintética confirmada no relatório](https://sepolia.etherscan.io/tx/0x2a426cd181f28a637b90b0d56576392863c60c49b35f979458d987fb33b04af8). Não corresponde à trilha da jornada Sofia.
-- [Configuração pública da demo](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora). A equipe informou outro endereço de âncora para a demo: [0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693](https://sepolia.etherscan.io/address/0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693), com ancoragem relatada no [bloco 12271851](https://sepolia.etherscan.io/block/12271851). Não confundir os dois endereços; o endereço de configuração foi conferido por GET em 05/12 (acima); o hash completo da transação da Sofia ainda precisa de conferência independente.
+- [Configuração pública da demo](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora). A equipe informou outro endereço de âncora para a demo: [0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693](https://sepolia.etherscan.io/address/0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693). O recibo dessa ancoragem está na seção de consulta pública acima.
 
 Os registros da execução comprovam o sucesso do workflow, não uma verificação independente deste documento no explorador. A implantação dos contratos não comprova a jornada completa de operações do mercado secundário na rede; o portal continua usando o espelho didático local. Não há prova de reservas do D-9.
 

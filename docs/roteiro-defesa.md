@@ -32,10 +32,10 @@ Resultados do CI oficial no commit `4429550fa8f285fcbd23a03dfb31504871501fa5`, i
 
 ## Preparação antes de demonstrar
 
-1. Abra o [pitch](https://youtu.be/rgT-EFvOS4c), a [demo pública](https://cartorio-digital-p2f1.onrender.com/) e os links de CI.
+1. Abra o [pitch](https://youtu.be/9t8GzZG3a-0), a [demo pública](https://cartorio-digital-p2f1.onrender.com/) e os links de CI.
 2. A consulta de [saúde](https://cartorio-digital-p2f1.onrender.com/api/saude) pode levar até 90 segundos em inicialização a frio. Faça o aquecimento antes da apresentação, se permitido.
 3. Consulte o [estado da configuração da âncora](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora) sem abrir um sandbox. Não trate `configurada: true` como prova da confirmação de uma transação.
-4. Verifique qual endereço está realmente configurado. O relatório de implantação distingue o contrato do job e o contrato informado para a jornada Sofia. A consulta GET de 05/12 confirmou o endereço de configuração informado para Sofia; o hash completo da transação não foi conferido independentemente. Use o recibo completo correspondente, sem misturá-los.
+4. Para apresentar a âncora atribuída à jornada Sofia, abra o [recibo da transação no bloco 12271851](https://sepolia.etherscan.io/tx/0x36211e8c7bd9724245cc833ffc185969254d268279bbb24fd3da953ae5bd12a2). O [relatório de implantação](implantacao-sepolia.md) identifica separadamente a ancoragem sintética do teste de implantação.
 5. Se a rede de teste estiver indisponível, mostre o modo local e a evidência arquivada; não alegue que uma transação foi enviada ou confirmada.
 6. Tenha o vídeo e as evidências existentes disponíveis como contingência. Nunca envie documento ou dado pessoal real, chave privada ou token de sessão.
 
@@ -49,8 +49,6 @@ A versão é educacional, não um cartório oficial nem uma aplicação de cust�
 
 ## Verificação pública reproduzível
 
-Execute, a partir da raiz, `python scripts/verificar_demo_publica.py --exigir-ancora` (Python 3.10+; sem dependências externas). O script faz somente GET, verifica o formato público da configuração Sepolia, compara os arquivos estáticos por SHA-256 e relata explicitamente divergências. Use `--exigir-igualdade` somente quando a revisão deveria estar publicada. A candidata pós-submissão não deve ser considerada publicada se os arquivos divergirem. O comando não cria sessões, não faz transações e não comprova confirmação na rede.
-
-Na fork, o workflow também usa `--referencia-publicada 4429550fa8f285fcbd23a03dfb31504871501fa5`, com histórico Git disponível, para exigir igualdade dos três arquivos estáticos com a revisão oficial homologada. Uma divergência nessa comparação indica mudança do conteúdo público e merece nova conferência; não identifica por si só outro commit, nem a versão do backend.
+Execute, a partir da raiz, `python scripts/verificar_demo_publica.py --exigir-ancora` (Python 3.10+; sem dependências externas). O script faz somente GET, verifica o formato público da configuração Sepolia, compara os arquivos estáticos por SHA-256 e relata explicitamente divergências. Use `--exigir-igualdade` somente quando a revisão deveria estar publicada. O comando não cria sessões, não faz transações e não comprova confirmação na rede.
 
 Para a banca que perguntar sobre adoção e impacto, consulte o [plano de piloto institucional](plano-piloto.md). Use os números fictícios de Sofia e Luca apenas para explicar a decisão do motor, nunca como demonstração de economia real ou retorno financeiro.
