@@ -2,7 +2,7 @@
 
 > Hacklab Glina 2026 · Desafio D-6 (Cartório digital) · protótipo educacional · **Licença:** MIT
 >
-> **Demo:** <https://cartorio-digital-p2f1.onrender.com> (sem cadastro: botão **"Experimentar agora"** ou contas de teste prontas) · **API:** <https://cartorio-digital-p2f1.onrender.com/docs> · **Vídeo pitch (até 3 min):** [Assista à apresentação do Meu Cartório no YouTube]https://youtu.be/rgT-EFvOS4c](https://youtu.be/rgT-EFvOS4c?si=y-eWs_aOivJYYP_i
+> **Demo:** <https://cartorio-digital-p2f1.onrender.com> (sem cadastro: botão **"Experimentar agora"** ou contas de teste prontas) · **API:** <https://cartorio-digital-p2f1.onrender.com/docs> · **Vídeo pitch (até 3 min):** [Assista à apresentação do Meu Cartório no YouTube](https://youtu.be/rgT-EFvOS4c)
 >
 > [![testes](https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml/badge.svg)](https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml)
 
@@ -18,6 +18,29 @@ Tudo fica numa trilha de auditoria à prova de adulteração, que pode ser ancor
 **Princípio:** nenhuma mudança acontece fora das regras ou sem registro. O sistema **nunca** transfere nada só porque o titular ficou inativo.
 
 > **Aviso — tudo é FICTÍCIO.** Estrutura, famílias, pessoas, documentos, biometria e as Jurisdições A (Aurora), B (Bruma) e C (Cora) são inventados. As regras são hipóteses do laboratório e **não representam a lei de nenhum país real**. Não use para transferências reais nem para decisões sobre herança.
+
+---
+
+## Avaliação rápida: o que experimentar e o que conferir
+
+**Comece pelo [pitch de até 3 minutos](https://youtu.be/rgT-EFvOS4c)** e abra a [demonstração](https://cartorio-digital-p2f1.onrender.com/). Escolha **Experimentar agora no sandbox**. Não é necessário se cadastrar; todos os dados são fictícios.
+
+| O que interessa ao avaliador | Onde conferir |
+|---|---|
+| O problema humano: o herdeiro que não sabe que foi indicado | Jornada Sofia: aviso discreto, prova de identidade, parecer, escolha da saída e recibo |
+| Limites da automação: menor de idade, discordância e caso falso | Jornadas Moretti e Extras; as recusas esperadas fazem parte da demonstração |
+| Adaptabilidade internacional | Tela Regras: simular A/B/C e adicionar uma jurisdição por configuração |
+| Integração com ativos tokenizados | Mercado secundário e [Interface de Sucessão (D-9)](docs/interface-sucessao.md) |
+| Provas de integridade | Tela Auditoria: conferir a cadeia, identificar adulteração e consultar um recibo Sepolia confirmado, quando disponível |
+| Evidência técnica reproduzível | [CI oficial](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266518), [compatibilidade](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266554), [verificação pública por GET](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266544) |
+
+**Diferencial:** conectar o planejamento em vida à sucessão de cotas internacionais com uma decisão explicável por jurisdição, bloqueios de segurança e revisão humana quando exigida.
+
+**O que é implementado e o que é simulado:** API, motor de regras, isolamento por sandbox, contratos de referência e trilha de auditoria são implementados; identidade, famílias, comunicações, valores e regras legais são fictícios. A ancoragem opcional usa somente a rede de teste Sepolia. A movimentação do mercado na aplicação web é simulada; os contratos de referência e suas provas de implantação estão documentados separadamente.
+
+**Para conferir sem criar sessão:** [Saúde da API](https://cartorio-digital-p2f1.onrender.com/api/saude) · [Configuração pública da âncora](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora) · [Recibos e distinção entre contratos de âncora](docs/implantacao-sepolia.md). A consulta de configuração não comprova por si só uma transação confirmada.
+
+Para preparar a demonstração oral, consulte o [roteiro de defesa e evidências](docs/roteiro-defesa.md), material de apoio preparado após o encerramento da submissão. Não altera a versão entregue.
 
 ---
 

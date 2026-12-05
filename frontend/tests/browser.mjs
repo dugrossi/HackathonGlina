@@ -108,6 +108,14 @@ try {
   const portal = await browser.newContext({viewport:{width:390,height:844}});
   const page = await portal.newPage();
   await page.goto(base);
+  await page.setViewportSize({width:320,height:740});
+  const evidence=page.getByRole('region',{name:'Conheça e confira o protótipo'});
+  await visible(evidence);
+  assert.equal(await evidence.getByRole('link').count(),4);
+  assert.equal(await evidence.getByRole('link',{name:/Vídeo de apresentação/}).getAttribute('href'),'https://youtu.be/rgT-EFvOS4c');
+  assert.equal(await evidence.getByRole('link',{name:/Configuração pública/}).getAttribute('href'),'/api/publico/ancora');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('cd.sandbox')),null);
+  await auditPage(page,'portal','entrada estreita 320px');
   await page.setViewportSize({width:1920,height:1080});
   await page.locator('#contrastToggle').click();
   await visible(page.locator('.portal-hero-art'));

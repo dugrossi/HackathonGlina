@@ -36,6 +36,13 @@ async function checkStartup(source) {
     return {app,root:els['#mainContent'],footer,calls,timeouts,requests};
   }
   function assert(ok, msg) { if (!ok) throw Error(msg); }
+  const landing = fixture();
+  const publicHtml = landing.app.renderLanding();
+  assert(publicHtml.includes('15, 30 ou 45 dias') && publicHtml.includes('45</strong> em Cora'), 'Prazo público da jurisdição C ausente');
+  assert(publicHtml.includes('2 de 3 em Aurora e Bruma; 3 de 3 em Cora'), 'Quórum público impreciso');
+  assert(publicHtml.includes('https://youtu.be/rgT-EFvOS4c') && publicHtml.includes('href="/api/publico/ancora"'), 'Evidências públicas inacessíveis');
+  assert(landing.calls.length === 0, 'Evidências públicas não devem iniciar sessão ou chamar a rede');
+  assert(landing.app.renderLogin().includes('armazenada apenas neste navegador'), 'Limite da conta local deve estar explícito');
   const demoPeople = [{chave:'pedro',nome:'Pedro',tipo:'cliente'}];
   const ready = {'/api/demo/personas?incluir_perfis=true':demoPeople,'/api/saude':{ok:true},'/api/demo/sandbox':{sandbox:'novo',personas:demoPeople},'/api/demo/relogio':{},'/api/demo/roteiro':{jornadas:[]}};
   const boot = fixture({},ready);
