@@ -1693,9 +1693,9 @@
         const account = readAccounts()[state.accountEmail];
         if (state.mode !== 'portal' || !activeRole() || !account || account.key !== state.persona || !accountCanUseRole(account,parts[0])) return;
         state.role = parts[0];
-        return openPage(role.home);
+        return await openPage(role.home);
       }
-      if (name === 'login') return openLogin(parts[0], parts[1] || '');
+      if (name === 'login') return await openLogin(parts[0], parts[1] || '');
       if (name === 'contactChannel') {
         return setContactChannel(element.closest('[data-person]'), parts[0]);
       }
@@ -1732,7 +1732,7 @@
         catch { field.focus(); field.select(); toast('Código selecionado. Use a opção Copiar do dispositivo.', 'info'); }
         return;
       }
-      if (name === 'authView') { state.authView=parts[0]==='register'?'register':'login'; return render(); }
+      if (name === 'authView') { state.authView=parts[0]==='register'?'register':'login'; return await render(); }
       if (name === 'closeRefusal') { state.refusal = null; const slot = $('#refusalSlot'); if (slot) slot.innerHTML = ''; return; }
       if (name === 'copy') { const value = parts.join(':'); try { await navigator.clipboard.writeText(value); toast('Copiado.', 'success'); } catch { toast(value, 'info'); } return; }
       if (name === 'addBeneficiary' && state.page==='owner') { $('#beneficiaryRows').insertAdjacentHTML('beforeend',beneficiaryRow()); updateBeneficiaryRows(); return; }
@@ -1745,20 +1745,20 @@
           storage.setItem('cd.demoSandbox', state.sandbox || '');
           adoptSandbox(storage.getItem('cd.portalSandbox') || '', []);
         }
-        state.mode = 'portal'; state.role = ''; state.accountEmail=''; state.page = 'home'; state.caseId = null; state.quinhaoId = null; state.tour = null; saveState(); return render(); }
-      if (name === 'demo') return enterDemo();
+        state.mode = 'portal'; state.role = ''; state.accountEmail=''; state.page = 'home'; state.caseId = null; state.quinhaoId = null; state.tour = null; saveState(); return await render(); }
+      if (name === 'demo') return await enterDemo();
       if (name === 'demoSection' && state.mode === 'sandbox') {
         document.getElementById(parts[0])?.focus();
         return;
       }
-      if (name === 'startDemo') return enterDemo();
-      if (name === 'retrySession') return loadSession();
+      if (name === 'startDemo') return await enterDemo();
+      if (name === 'retrySession') return await loadSession();
       if (name.startsWith('tour') && state.mode !== 'sandbox') return;
-      if (name === 'tourRestart') return runTourStep(parts[0], true);
-      if (name === 'tourNext') return runTourStep(parts[0], false);
+      if (name === 'tourRestart') return await runTourStep(parts[0], true);
+      if (name === 'tourNext') return await runTourStep(parts[0], false);
       if (name === 'tourHide') { if (state.tour) state.tour.oculto = true; saveState(); renderTourPanel(); return; }
       if (name === 'tourShow') { if (state.tour) state.tour.oculto = false; saveState(); renderTourPanel(); return; }
-      if (pages.some(p => p.id === name) && !allowedPage(name)) return openPage(name);
+      if (pages.some(p => p.id === name) && !allowedPage(name)) return await openPage(name);
       if (state.mode !== 'sandbox' && ['createSandbox','switchPersona','caseAssessor','advanceClock','resetClock','checkInactivity','runActiveSearch','cleanSandboxes','verifyAudit','tamperAudit','anchorAudit','ownerAs'].includes(name)) throw new Error('Ação disponível apenas no sandbox.');
       switch (name) {
         case 'createSandbox': if (!window.confirm('Criar uma nova sandbox? O ambiente atual será substituído nesta sessão.')) return; await createSandbox(); return;

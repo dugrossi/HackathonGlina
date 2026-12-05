@@ -30,10 +30,10 @@ async function checkStartup(source) {
       const status = body?.httpStatus || 200;
       return {ok:status>=200&&status<300,status,text:async()=>typeof body?.rawText==='string'?body.rawText:JSON.stringify(body)};
     };
-    const start = source.replace('  loadSession().catch(error => {','  return { loadSession, enterDemo, openLogin, render, state, validateIndications, beneficiaryRow, renderLanding, renderLogin, applyAccessibility, registerAccount, authenticateAccount, linkAccount, finishPortalLogin, renderAccess, renderOffer, renderMarket, renderOwner, renderQuinhao, renderRules, renderDemo, allowedPage, titleCase, tourPage, renderMachines, renderAudit, renderContest, renderReceipt, refusalHtml, rotulo, est, validatePublicContact, renderPublicBeneficiary, renderAnalyst, renderExecutor, runTourStep, journeyProgress };\n  loadSession().catch(error => {');
+    const start = source.replace('  loadSession().catch(error => {','  return { loadSession, enterDemo, openLogin, render, state, validateIndications, beneficiaryRow, renderLanding, renderLogin, applyAccessibility, registerAccount, authenticateAccount, linkAccount, finishPortalLogin, renderAccess, renderOffer, renderMarket, renderOwner, renderQuinhao, renderRules, renderDemo, allowedPage, titleCase, tourPage, renderMachines, renderAudit, renderContest, renderReceipt, refusalHtml, rotulo, est, validatePublicContact, renderPublicBeneficiary, renderAnalyst, renderExecutor, runTourStep, journeyProgress, doAction };\n  loadSession().catch(error => {');
     if (start === source) throw Error('Test hook missing');
     const app = new Function('document','window','fetch','AbortController','setTimeout','clearTimeout','TextEncoder',start.replace('(() => {','return (() => {'))(doc,win,fetch,class {signal={};abort(){}},(_fn,ms)=>{timeouts.push(ms);return 1;},()=>{},TextEncoder);
-    return {app,root:els['#mainContent'],footer,calls,timeouts,requests};
+    return {app,root:els['#mainContent'],footer,calls,timeouts,requests,toastRegion:els['#toastRegion']};
   }
   function assert(ok, msg) { if (!ok) throw Error(msg); }
   const tourSb = '0123456789abcdef0123456789abcdef';
@@ -47,6 +47,11 @@ async function checkStartup(source) {
     await invalid.app.runTourStep('sofia').then(()=>{throw Error('Progresso inválido aceito');},()=>{});
     assert(!invalid.requests.some(r=>r.method==='POST') && invalid.app.state.tourSandboxes.sofia===tourSb,'Tour criou outra sandbox sem autorização');
   }
+  const rejectedAction = fixture({}, {[progressPath]:{}});
+  rejectedAction.app.state.mode='sandbox'; rejectedAction.app.state.journeys=[journey]; rejectedAction.app.state.tourSandboxes={sofia:tourSb};
+  let errorToasts = 0; rejectedAction.toastRegion.appendChild = () => { errorToasts++; };
+  await rejectedAction.app.doAction('tourNext:sofia');
+  assert(errorToasts===1 && !rejectedAction.requests.some(r=>r.method==='POST'),'Erro assíncrono da jornada não foi apresentado ao visitante');
   const badStep = fixture({}, {[progressPath]:tourProgress,[nextPath]:{sandbox:'fedcba9876543210fedcba9876543210'}});
   badStep.app.state.journeys=[journey]; badStep.app.state.tourSandboxes={sofia:tourSb};
   await badStep.app.runTourStep('sofia').then(()=>{throw Error('Resultado inválido aceito');},()=>{});
