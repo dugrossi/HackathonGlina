@@ -637,12 +637,32 @@
     if (!dados.jurisdicao) throw new Error('Selecione sua jurisdição.');
     return {...dados,nome:dados.nome.trim().replace(/\s+/g,' '),documento:numero};
   }
+  // Reusar a chave idempotente ao repetir a mesma identidade após falha de rede.
+  // Só guarda hash e chave em memória, nunca senha ou documento bruto no armazenamento.
+  const pendingCitizenRequests = new Map();
   async function createCitizen(email, dados) {
     const identidade = validatePortalIdentity(dados);
     if (!['A','B'].includes(identidade.jurisdicao)) throw new Error('Novas contas sem convite usam Aurora ou Bruma. Cora precisa de convite de um cenário com essa regra cadastrada.');
-    const binding = await api('/portal/cidadaos',{method:'POST',noSandbox:true,noPersona:true,body:{...identidade,email,chave_pedido:window.crypto.randomUUID().replaceAll('-','')}});
-    if (!validBinding(binding) || binding.role !== 'citizen' || binding.key !== 'cidadao-portal' || !binding.workspace) throw new Error('Não foi possível criar o perfil de cidadão.');
-    return binding;
+    const campos = [email, identidade.nome, identidade.tipo_documento, identidade.documento, identidade.data_nascimento, identidade.jurisdicao];
+    const digest = await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(campos)));
+    const fingerprint = Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+    let pedido = pendingCitizenRequests.get(email);
+    if (!pedido || pedido.fingerprint !== fingerprint) {
+      pedido = {fingerprint, key:window.crypto.randomUUID().replaceAll('-','')};
+      pendingCitizenRequests.set(email,pedido);
+      if (pendingCitizenRequests.size > 20) pendingCitizenRequests.delete(pendingCitizenRequests.keys().next().value);
+    }
+    try {
+      const binding = await api('/portal/cidadaos',{method:'POST',noSandbox:true,noPersona:true,body:{...identidade,email,chave_pedido:pedido.key}});
+      if (!validBinding(binding) || binding.role !== 'citizen' || binding.key !== 'cidadao-portal' || !binding.workspace) throw new Error('Não foi possível criar o perfil de cidadão.');
+      if (pendingCitizenRequests.get(email) === pedido) pendingCitizenRequests.delete(email);
+      return binding;
+    } catch (error) {
+      // Recusa confirmada pelo servidor: novo pedido é seguro quando o usuário corrigir os dados.
+      // Erros de rede, 5xx ou resposta inválida são ambíguos e conservam a chave.
+      if (error.status >= 400 && error.status < 500 && pendingCitizenRequests.get(email) === pedido) pendingCitizenRequests.delete(email);
+      throw error;
+    }
   }
   function inviteLinkForm() {
     const p = state.personas.find(p=>p.chave===state.persona);
@@ -660,8 +680,11 @@
     const dados = validatePortalIdentity(identity);
     const binding = String(code || '').trim() ? await acceptInvite(email, code, dados) : await createCitizen(email, dados);
     const account = {...binding,salt,digest};
-    accounts[email] = account;
-    window.localStorage.setItem('cd.accounts.v1',JSON.stringify(accounts));
+    // A API e PBKDF2 são assíncronos; outra conta pode ter sido gravada nesse intervalo.
+    const current = readAccounts();
+    if (Object.hasOwn(current,email)) throw new Error('Este e-mail já possui cadastro. Entre com sua senha.');
+    current[email] = account;
+    window.localStorage.setItem('cd.accounts.v1',JSON.stringify(current));
     return account;
   }
   async function acceptInvite(email, code, identity, origin) {

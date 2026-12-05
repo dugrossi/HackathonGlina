@@ -134,6 +134,20 @@ async function checkStartup(source) {
   assert(coraLivre && !free.calls.length,'Cora sem regra inicial não deve chamar a API nem criar conta');
   const conviteCora = fixture({}, {'/api/portal/convites/aceitar':{role:'owner',key:'antonio',workspace}});
   assert((await conviteCora.app.registerAccount('cora@cartorio.test','senha-de-teste','senha-de-teste','convite-cora',{...identity,jurisdicao:'C'})).role==='owner' && conviteCora.calls.includes('/api/portal/convites/aceitar'),'Convite válido de Cora deve continuar sendo verificado pela API');
+  // A resposta pode se perder depois de o servidor criar o sandbox. Uma segunda tentativa
+  // com a identidade igual deve reenviar a mesma chave, não criar um novo ambiente.
+  let requestsCitizen = [];
+  const retry = fixture({}, {'/api/portal/cidadaos':options=>{
+    requestsCitizen.push(JSON.parse(options.body));
+    return requestsCitizen.length===1 ? {httpStatus:503,mensagem:'Falha temporária'} : citizen;
+  }});
+  let lost=false;try{await retry.app.registerAccount('retry@cartorio.test','senha-de-teste','senha-de-teste','',identity)}catch{lost=true}
+  assert(lost,'Falha temporária não foi informada');
+  await retry.app.registerAccount('retry@cartorio.test','senha-de-teste','senha-de-teste','',identity);
+  assert(requestsCitizen.length===2 && requestsCitizen[0].chave_pedido===requestsCitizen[1].chave_pedido,'Repetição de cadastro ambíguo consumiu outro identificador');
+  const concurrent = fixture({}, {'/api/portal/cidadaos':citizen});
+  await Promise.all(['a@cartorio.test','b@cartorio.test'].map(email=>concurrent.app.registerAccount(email,'senha-de-teste','senha-de-teste','',identity)));
+  assert((await concurrent.app.authenticateAccount('a@cartorio.test','senha-de-teste')).role==='citizen' && (await concurrent.app.authenticateAccount('b@cartorio.test','senha-de-teste')).role==='citizen','Cadastro simultâneo sobrescreveu uma conta');
   const guest=await free.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','',identity);
   assert(guest.role==='citizen' && guest.key==='cidadao-portal' && free.calls.includes('/api/portal/cidadaos'),'Cadastro sem convite não criou cidadão');
   assert((await free.app.authenticateAccount(freeEmail,'senha-de-teste')).role==='citizen','Login sem convite falhou');
