@@ -1305,11 +1305,42 @@
   }
 
   // ------------------------------------------------------------------ demonstração e tour executável
+  const TOUR_RESTART_REQUIRED = 'reinicio-necessario';
+  const tourSandboxValid = id => typeof id === 'string' && /^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(id);
+  const tourResponseError = () => new Error('Não foi possível confirmar o estado da jornada. Confira o progresso ou use “Recomeçar” para abrir uma nova cópia.');
+  function validateTourProgress(p, j, sb) {
+    if (!p || p.jornada !== j.id || p.sandbox !== sb || p.total !== j.passos.length ||
+        p.iniciada !== true || typeof p.concluida !== 'boolean' ||
+        (p.proximo === null ? !p.concluida || p.proximo_passo !== null :
+          p.concluida || !Number.isInteger(p.proximo) || p.proximo < 2 || p.proximo > p.total || p.proximo_passo?.n !== p.proximo) ||
+        (p.em_execucao !== null && p.em_execucao !== p.proximo) ||
+        (p.parada_em !== null && (!p.parada_em || p.parada_em.n !== p.proximo || p.parada_em.confere !== false))) {
+      throw tourResponseError();
+    }
+    return p;
+  }
+  function validateTourResult(r, j, n, sb) {
+    if (!r || r.jornada !== j.id || r.n !== n || r.total !== j.passos.length || r.passo?.n !== n ||
+        !tourSandboxValid(r.sandbox) || (n !== 1 && r.sandbox !== sb) ||
+        typeof r.confere !== 'boolean' || r.avancou !== r.confere || typeof r.concluida !== 'boolean' ||
+        !Array.isArray(r.divergencias) || !r.resposta || !Number.isInteger(r.resposta.status) ||
+        r.resposta.status < 100 || r.resposta.status > 599 ||
+        r.proximo !== (r.confere ? n < r.total ? n + 1 : null : n) ||
+        r.concluida !== (r.confere && n === r.total) ||
+        (r.proximo === null ? r.proximo_passo !== null : r.proximo_passo?.n !== r.proximo) ||
+        (n === 1 && (!r.confere || r.resposta.corpo?.sandbox !== r.sandbox ||
+          !Array.isArray(r.resposta.corpo?.personas) || !r.resposta.corpo.personas.length))) {
+      throw tourResponseError();
+    }
+    return r;
+  }
   async function journeyProgress(j) {
     const sb = state.tourSandboxes?.[j.id];
     if (!sb) return null;
-    try { return await api(`/demo/roteiro/${j.id}/progresso`, { noPersona: true, headers: { 'X-Sandbox': sb } }); }
-    catch (e) { if ([404, 410, 422].includes(e.status)) { delete state.tourSandboxes[j.id]; saveState(); return null; } throw e; }
+    if (!tourSandboxValid(sb)) return { restartRequired: true };
+    try {
+      return validateTourProgress(await api(`/demo/roteiro/${j.id}/progresso`, { noPersona: true, headers: { 'X-Sandbox': sb } }), j, sb);
+    } catch (e) { return { restartRequired: true }; }
   }
   async function renderDemo() {
     const [clock, guide] = await Promise.all([api('/demo/relogio', { noPersona: true }), api('/demo/roteiro', { noPersona: true, noSandbox: true })]);
@@ -1320,12 +1351,12 @@
       const p = progress[idx];
       const done = p ? (p.concluida ? j.passos.length : Math.max(0, (p.proximo || 1) - 1)) : 0;
       const next = p?.proximo_passo || (p ? null : { n: 1, descricao: j.passos[0]?.descricao, persona_nome: 'sistema / demo' });
-      const aviso = p?.parada_em
+      const aviso = p?.restartRequired ? 'Não foi possível confirmar a jornada anterior. Use Recomeçar para iniciar uma nova cópia.' : p?.parada_em
         ? `O passo ${p.parada_em.n} teve um resultado diferente do previsto. Recomece em um novo sandbox.`
         : p?.em_execucao != null ? `O passo ${p.em_execucao} aguarda confirmação do resultado. Consulte a jornada novamente em instantes.` : '';
       const active = state.tour?.jornada === j.id && state.sandbox === state.tourSandboxes?.[j.id];
       const steps = j.passos.map((s,i)=>`<li class="${i < done ? 'done' : i === done ? 'next' : ''}"><strong>${esc(s.persona?cleanName(personName(s.persona)):'Sistema')}</strong><p>${esc(s.descricao)}</p><small>${s.espera?.status >= 400 ? 'Bloqueio esperado: HTTP ' + esc(s.espera.status) : s.espera?.status ? 'Resposta esperada: HTTP ' + esc(s.espera.status) : 'Operação esperada: sucesso'}</small></li>`).join('');
-      return `<article class="journey-run ${active ? 'is-active' : ''}"><div class="journey-run-head"><h3>${esc(j.titulo)}</h3>${badge(p?.concluida ? 'Concluída' : p ? `Passo ${done} de ${j.passos.length}` : 'Não iniciada', p?.concluida ? 'success' : p ? 'info' : 'muted')}</div><p>${esc(j.resumo)}</p><div class="progress-track" role="progressbar" aria-label="Passos concluídos de ${esc(j.titulo)}" aria-valuemin="0" aria-valuemax="${j.passos.length}" aria-valuenow="${done}"><span style="width:${done/Math.max(1,j.passos.length)*100}%"></span></div>${aviso ? `<div class="notice warning mt-12"><div>${esc(aviso)}</div></div>` : ''}${p?.concluida ? '<p class="help-text">Jornada concluída. Explore as telas ou recomece.</p>' : !aviso && p && next ? `<p class="journey-next"><span>Próximo passo</span>${esc(next.descricao || '')}${next.persona_nome ? ` <small>· ${esc(cleanName(next.persona_nome))}</small>` : ''}</p>` : ''}<div class="form-actions">${p?.concluida || aviso ? '' : button(`${glyph('play')} ${p ? 'Executar próximo passo' : 'Começar'}`, 'tourNext:' + j.id, 'dark')}${p ? button('Recomeçar', 'tourRestart:' + j.id, 'outline') : ''}</div><details><summary>Ver validações técnicas (${j.passos.length} passos)</summary><ol class="tour-list">${steps}</ol></details></article>`;
+      return `<article class="journey-run ${active ? 'is-active' : ''}"><div class="journey-run-head"><h3>${esc(j.titulo)}</h3>${badge(p?.restartRequired ? 'Confirmação necessária' : p?.concluida ? 'Concluída' : p ? `Passo ${done} de ${j.passos.length}` : 'Não iniciada', p?.concluida ? 'success' : p ? 'info' : 'muted')}</div><p>${esc(j.resumo)}</p><div class="progress-track" role="progressbar" aria-label="Passos concluídos de ${esc(j.titulo)}" aria-valuemin="0" aria-valuemax="${j.passos.length}" aria-valuenow="${done}"><span style="width:${done/Math.max(1,j.passos.length)*100}%"></span></div>${aviso ? `<div class="notice warning mt-12"><div>${esc(aviso)}</div></div>` : ''}${p?.concluida ? '<p class="help-text">Jornada concluída. Explore as telas ou recomece.</p>' : !aviso && p && next ? `<p class="journey-next"><span>Próximo passo</span>${esc(next.descricao || '')}${next.persona_nome ? ` <small>· ${esc(cleanName(next.persona_nome))}</small>` : ''}</p>` : ''}<div class="form-actions">${p?.concluida || aviso ? '' : button(`${glyph('play')} ${p ? 'Executar próximo passo' : 'Começar'}`, 'tourNext:' + j.id, 'dark')}${p ? button('Recomeçar', 'tourRestart:' + j.id, 'outline') : ''}</div><details><summary>Ver validações técnicas (${j.passos.length} passos)</summary><ol class="tour-list">${steps}</ol></details></article>`;
     }).join('');
     const guideGroups = catalogGroups().filter(group => group.title !== 'Para sandbox').map(group => ({...group, items: group.items.filter(([id]) => allowedPage(id))})).filter(group => group.items.length);
     const tabGuide = guideGroups.map(group => `<details><summary>${esc(group.title)}</summary><dl>${group.items.map(([id,title,description]) =>
@@ -1395,15 +1426,28 @@
     if (state.tourBusy) return;
     state.tourBusy = true;
     const btn = $('#tourNextButton'); if (btn) btn.disabled = true;
+    let firstAttempt = false;
     try {
       if (!state.journeys?.length) state.journeys = (await api('/demo/roteiro', { noSandbox: true, noPersona: true })).jornadas || [];
-      let sb = restart ? null : state.tourSandboxes?.[jornadaId];
+      const journey = state.journeys.find(j => j.id === jornadaId);
+      if (!journey || !Array.isArray(journey.passos) || !journey.passos.length) throw tourResponseError();
+      const sb = restart ? null : state.tourSandboxes?.[jornadaId];
       let n = 1;
       if (sb) {
-        try { const p = await api(`/demo/roteiro/${jornadaId}/progresso`, { noPersona: true, headers: { 'X-Sandbox': sb } }); n = p.iniciada ? p.proximo : 1; if (p.parada_em) { toast('A jornada foi interrompida. Use “Recomeçar” para abrir uma nova cópia.', 'info'); return; } if (p.em_execucao != null) { toast('Há uma tentativa reservada. Recomece em uma nova sandbox para evitar repetição.', 'error'); return; } if (n == null) { toast('Esta jornada já terminou. Use “Recomeçar” para ver de novo.', 'info'); return; } }
-        catch (e) { if ([404, 410].includes(e.status)) { sb = null; n = 1; } else throw e; }
+        if (!tourSandboxValid(sb)) throw tourResponseError();
+        const p = validateTourProgress(await api(`/demo/roteiro/${jornadaId}/progresso`, { noPersona: true, headers: { 'X-Sandbox': sb } }), journey, sb);
+        if (p.parada_em) { toast('A jornada foi interrompida. Use “Recomeçar” para abrir uma nova cópia.', 'info'); return; }
+        if (p.em_execucao != null) { toast('Há uma tentativa reservada. Confira o progresso antes de continuar.', 'error'); return; }
+        if (p.concluida) { toast('Esta jornada já terminou. Use “Recomeçar” para ver de novo.', 'info'); return; }
+        n = p.proximo;
       }
-      const r = await api(`/demo/roteiro/${jornadaId}/passos/${n}`, { method: 'POST', noPersona: true, noSandbox: n === 1, headers: n === 1 ? {} : { 'X-Sandbox': sb }, timeout: 60000 });
+      if (n === 1) {
+        firstAttempt = true;
+        // Se a resposta se perder, não criar outra sandbox automaticamente, nem após recarregar.
+        state.tourSandboxes = { ...(state.tourSandboxes || {}), [jornadaId]: TOUR_RESTART_REQUIRED };
+        saveState();
+      }
+      const r = validateTourResult(await api(`/demo/roteiro/${jornadaId}/passos/${n}`, { method: 'POST', noPersona: true, noSandbox: n === 1, headers: n === 1 ? {} : { 'X-Sandbox': sb }, timeout: 60000 }), journey, n, sb);
       if (n === 1 || state.sandbox !== r.sandbox) {
         const personas = r.resposta?.corpo?.personas || (await api('/demo/personas', { noPersona: true, headers: { 'X-Sandbox': r.sandbox } }));
         adoptSandbox(r.sandbox, personas, r.resposta?.corpo?.expira_em || state.expiresAt);
@@ -1431,6 +1475,10 @@
       if (r.resposta?.status >= 400 && corpo.mensagem) state.refusal = { page: state.page, mensagem: corpo.mensagem, regra: corpo.regra, pendentes: corpo.pendentes, codigo_bloqueio: corpo.codigo_bloqueio, fontes: corpo.fontes };
       if (state.page === 'audit' && v.caso_id && /auditoria\?caso/.test(r.rota_chamada)) state.auditCase = String(v.caso_id); else if (state.page === 'audit') state.auditCase = '';
       saveState(); updateHeader(); await render();
+    } catch (error) {
+      if (firstAttempt && state.page === 'demo') await render().catch(() => {});
+      if (error.status === 410) throw tourResponseError();
+      throw error;
     } finally {
       state.tourBusy = false;
       const b = $('#tourNextButton'); if (b) b.disabled = false;

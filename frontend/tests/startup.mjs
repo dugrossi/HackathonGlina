@@ -30,12 +30,35 @@ async function checkStartup(source) {
       const status = body?.httpStatus || 200;
       return {ok:status>=200&&status<300,status,text:async()=>typeof body?.rawText==='string'?body.rawText:JSON.stringify(body)};
     };
-    const start = source.replace('  loadSession().catch(error => {','  return { loadSession, enterDemo, openLogin, render, state, validateIndications, beneficiaryRow, renderLanding, renderLogin, applyAccessibility, registerAccount, authenticateAccount, linkAccount, finishPortalLogin, renderAccess, renderOffer, renderMarket, renderOwner, renderQuinhao, renderRules, renderDemo, allowedPage, titleCase, tourPage, renderMachines, renderAudit, renderContest, renderReceipt, refusalHtml, rotulo, est, validatePublicContact, renderPublicBeneficiary, renderAnalyst, renderExecutor };\n  loadSession().catch(error => {');
+    const start = source.replace('  loadSession().catch(error => {','  return { loadSession, enterDemo, openLogin, render, state, validateIndications, beneficiaryRow, renderLanding, renderLogin, applyAccessibility, registerAccount, authenticateAccount, linkAccount, finishPortalLogin, renderAccess, renderOffer, renderMarket, renderOwner, renderQuinhao, renderRules, renderDemo, allowedPage, titleCase, tourPage, renderMachines, renderAudit, renderContest, renderReceipt, refusalHtml, rotulo, est, validatePublicContact, renderPublicBeneficiary, renderAnalyst, renderExecutor, runTourStep, journeyProgress };\n  loadSession().catch(error => {');
     if (start === source) throw Error('Test hook missing');
     const app = new Function('document','window','fetch','AbortController','setTimeout','clearTimeout','TextEncoder',start.replace('(() => {','return (() => {'))(doc,win,fetch,class {signal={};abort(){}},(_fn,ms)=>{timeouts.push(ms);return 1;},()=>{},TextEncoder);
     return {app,root:els['#mainContent'],footer,calls,timeouts,requests};
   }
   function assert(ok, msg) { if (!ok) throw Error(msg); }
+  const tourSb = '0123456789abcdef0123456789abcdef';
+  const journey = {id:'sofia',passos:[{},{}]};
+  const progressPath = '/api/demo/roteiro/sofia/progresso', firstPath = '/api/demo/roteiro/sofia/passos/1', nextPath = '/api/demo/roteiro/sofia/passos/2';
+  const tourProgress = {jornada:'sofia',sandbox:tourSb,total:2,iniciada:true,concluida:false,proximo:2,proximo_passo:{n:2},em_execucao:null,parada_em:null};
+  for (const bad of [{}, {...tourProgress,sandbox:'outro'}, {...tourProgress,proximo:1}, {httpStatus:410}]) {
+    const invalid = fixture({}, {[progressPath]:bad});
+    invalid.app.state.journeys=[journey]; invalid.app.state.tourSandboxes={sofia:tourSb};
+    assert((await invalid.app.journeyProgress(journey)).restartRequired, 'Progresso inconsistente deve exigir confirmação');
+    await invalid.app.runTourStep('sofia').then(()=>{throw Error('Progresso inválido aceito');},()=>{});
+    assert(!invalid.requests.some(r=>r.method==='POST') && invalid.app.state.tourSandboxes.sofia===tourSb,'Tour criou outra sandbox sem autorização');
+  }
+  const badStep = fixture({}, {[progressPath]:tourProgress,[nextPath]:{sandbox:'fedcba9876543210fedcba9876543210'}});
+  badStep.app.state.journeys=[journey]; badStep.app.state.tourSandboxes={sofia:tourSb};
+  await badStep.app.runTourStep('sofia').then(()=>{throw Error('Resultado inválido aceito');},()=>{});
+  assert(!badStep.app.state.tour && badStep.app.state.tourSandboxes.sofia===tourSb && badStep.requests.filter(r=>r.method==='POST').length===1,'Tour adotou resposta de outra sandbox');
+  const savedTour = {};
+  const uncertain = fixture(savedTour, {[firstPath]:{}});
+  uncertain.app.state.journeys=[journey];
+  await uncertain.app.runTourStep('sofia').then(()=>{throw Error('Início inválido aceito');},()=>{});
+  assert((await uncertain.app.journeyProgress(journey)).restartRequired,'Início ambiguo não bloqueado');
+  const reloadedTour = fixture(savedTour); reloadedTour.app.state.journeys=[journey];
+  await reloadedTour.app.runTourStep('sofia').then(()=>{throw Error('Início não confirmado repetido');},()=>{});
+  assert(!reloadedTour.requests.some(r=>r.method==='POST'),'Recarregar página repetiu criação ambígua');
   const landing = fixture();
   const publicHtml = landing.app.renderLanding();
   assert(publicHtml.includes('15, 30 ou 45 dias') && publicHtml.includes('45</strong> em Cora'), 'Prazo público da jurisdição C ausente');
@@ -215,7 +238,7 @@ async function checkStartup(source) {
   const ownerRole = fixture({'cd.sandbox':'teste','cd.persona':'antonio','cd.role':'owner','cd.accountEmail':'titular@cartorio.test',accounts:{'cd.accounts.v1':JSON.stringify({'titular@cartorio.test':{role:'owner',key:'antonio'}})}});
   assert(ownerRole.app.allowedPage('market')&&ownerRole.app.allowedPage('owner')&&!ownerRole.app.allowedPage('audit'),'Titular perdeu serviços do cidadão ou ganhou acesso à equipe');
   assert(f.app.est('quinhao','EM_REVISAO')==='Em revisão por analista'&&f.app.rotulo('acoes','recusado:executar')==='Tentativa recusada: executar o quinhão'&&f.app.rotulo('canais','whatsapp')==='WhatsApp','Rótulo sem acento');
-  return ['Inicialização e cliques concorrentes','Aquecimento do Render','Falha e resposta inválida','Reutilização e expiração','410 repetido sem carregamento infinito','Recibo da execução','Auditoria após adulteração','Contestação já registrada','Cartão “Por que não deu”','Validação do contato público','Estou bem após execução','Código de acesso','Mercado e propostas','Prova de vida','Resultado da execução e parecer','Cora','Tour guiado','Máquinas de estados','Persona da equipe','Marco e permissões de mercado','Rótulos','Cadastro e login','Rejeição de senha e perfil incorretos','E-mail duplicado','Beneficiário único','Representante obrigatório','Início sandbox','Cadastro','Página inicial sem API','Filtragem dos links','Entrada por perfil','Sessão existente restaurada','Cadastro identificado com API','Login sem convite','Permissões de cidadão','Convite inválido','Vínculo posterior','Sessão livre restaurada'];
+  return ['Inicialização e cliques concorrentes','Aquecimento do Render','Falha e resposta inválida','Reutilização e expiração','410 repetido sem carregamento infinito','Recibo da execução','Auditoria após adulteração','Contestação já registrada','Cartão “Por que não deu”','Validação do contato público','Estou bem após execução','Código de acesso','Mercado e propostas','Prova de vida','Resultado da execução e parecer','Cora','Tour guiado e retomada fail-closed','Máquinas de estados','Persona da equipe','Marco e permissões de mercado','Rótulos','Cadastro e login','Rejeição de senha e perfil incorretos','E-mail duplicado','Beneficiário único','Representante obrigatório','Início sandbox','Cadastro','Página inicial sem API','Filtragem dos links','Entrada por perfil','Sessão existente restaurada','Cadastro identificado com API','Login sem convite','Permissões de cidadão','Convite inválido','Vínculo posterior','Sessão livre restaurada'];
 }
 
 const source = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
