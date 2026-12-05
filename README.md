@@ -2,7 +2,7 @@
 
 > Hacklab Glina 2026 · Desafio D-6 (Cartório digital) · protótipo educacional · **Licença:** MIT
 >
-> **Demo:** <https://cartorio-digital-p2f1.onrender.com> (sem cadastro: botão **"Experimentar agora"** ou contas de teste prontas) · **API:** <https://cartorio-digital-p2f1.onrender.com/docs> · **Vídeo pitch (até 3 min):** [Assista à apresentação do Meu Cartório no YouTube](https://youtu.be/rgT-EFvOS4c)
+> **Demo:** <https://cartorio-digital-p2f1.onrender.com> (sem cadastro: botão **"Entrar no sandbox"** ou contas de teste prontas) · **API:** <https://cartorio-digital-p2f1.onrender.com/docs> · **Vídeo pitch (até 3 min):** [Assista à apresentação do Meu Cartório no YouTube](https://youtu.be/rgT-EFvOS4c)
 >
 > [![testes](https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml/badge.svg)](https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml)
 
@@ -22,8 +22,6 @@ Tudo fica numa trilha de auditoria encadeada por hashes, que permite detectar ad
 ---
 
 ## Avaliação rápida: o que experimentar e o que conferir
-
-**Nota desta branch:** `front-integrado` é uma candidata de melhoria pós-submissão; a demo pública e o repositório oficial continuam na revisão entregue. Consulte os [testes da candidata por commit](https://github.com/westery00/HackathonGlina-davi/actions?query=branch%3Afront-integrado) separadamente dos testes oficiais. Não se presume publicação nem homologação de uma revisão cujo CI ainda esteja em execução.
 
 **Comece pelo [pitch de até 3 minutos](https://youtu.be/rgT-EFvOS4c)** e abra a [demonstração](https://cartorio-digital-p2f1.onrender.com/). Escolha **Experimentar agora no sandbox**. Não é necessário se cadastrar; todos os dados são fictícios.
 
@@ -365,10 +363,8 @@ Cada evento registra: caso, ator, papel, ação, instante, estado anterior e nov
 **Evidências públicas da âncora de auditoria (04/12/2026).** A equipe relatou a execução completa dos 29 passos da jornada Sofia na demo pública e a confirmação automática de uma âncora cobrindo 59 eventos, no bloco 12271851. A adulteração intencional do último passo é detectada pela verificação da trilha, como previsto no roteiro.
 
 - [Contrato AncoraAuditoria informado pela equipe (Sepolia)](https://sepolia.etherscan.io/address/0xD7AE3941CE23Fa4D24aada6Be6d79f9546c89693).
-- [Bloco da âncora relatada (Sepolia)](https://sepolia.etherscan.io/block/12271851).
+- [Recibo da transação de ancoragem no bloco 12271851](https://sepolia.etherscan.io/tx/0x36211e8c7bd9724245cc833ffc185969254d268279bbb24fd3da953ae5bd12a2).
 - [Estado público da configuração](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora).
-
-A evidência recebida identifica a âncora da Sofia pelo bloco e pelo identificador abreviado `0x3621…12a2`. Esse registro é distinto da âncora sintética abaixo e não comprova operações de mercado na rede.
 
 **Implantação dos cinco contratos em 04/12/2026:** o relatório registra os seguintes endereços públicos (Sepolia): [AncoraAuditoria](https://sepolia.etherscan.io/address/0xbB66443cb7E454d2266780bCc74daD95cd3F2782), [RegistroCarteiras](https://sepolia.etherscan.io/address/0x345A78509c5D901cb215eDA121Fc115Dcc2c66c4), [CotaLina](https://sepolia.etherscan.io/address/0x099616B7BD60858fcB3AdD15B74d4486511Cc2F8), [DolarTeste](https://sepolia.etherscan.io/address/0x5E0e01Aeb18fb52d88Cf66Dbb05dD17a4Fca095D) e [MercadoSecundario](https://sepolia.etherscan.io/address/0xf2D6F4D9A69818E28Fb80bBdc4616994595ff366). [Recibo da âncora sintética](https://sepolia.etherscan.io/tx/0x2a426cd181f28a637b90b0d56576392863c60c49b35f979458d987fb33b04af8). Os recibos de criação e o contexto de cada implantação estão no [relatório](docs/implantacao-sepolia.md).
 
@@ -654,7 +650,7 @@ Rotas com o prefixo `/api`. Os testes ficam em `tests/`.
 | Mudança depois do início da análise | `test_06_alteracao_apos_caso_aberto_e_recusada_e_registrada` |
 | Duas confirmações da mesma pessoa | `test_09_mesma_pessoa_confirma_duas_vezes_conta_uma` |
 | Confirmação, contestação e revogação concorrentes, no máximo uma execução | `test_24_…`, `test_25_…`, `test_concorrente_*`, `test_27` |
-| Portabilidade e resgate com a conta | `test_penalidade_e_explicada`, `test_api_simulacao_compara_as_tres_saidas` |
+| Portabilidade e resgate com a conta | `test_penalidade_e_explicada`, `test_jornada_da_sofia_pela_api` |
 
 ### Nível Difícil (pontos extras)
 
@@ -720,7 +716,7 @@ Os testes da API **não** usam `httpx`, porque ele depende do `certifi` (MPL-2.0
 
 A equipe utilizou ferramentas de inteligência artificial como apoio ao desenvolvimento e à documentação do Meu Cartório:
 
-- **Claude e Claude Code (Anthropic):** interpretação do enunciado, planejamento da arquitetura, máquinas de estados, regras fictícias, geração e revisão do backend, API, testes, contratos Solidity, configuração de deploy e documentação, conforme o registro anterior do projeto.
+- **Claude e Claude Code (Anthropic):** interpretação do enunciado, planejamento da arquitetura, máquinas de estados, regras fictícias, geração e revisão do backend, API, testes, contratos Solidity, configuração de deploy e documentação.
 - **ChatGPT (OpenAI):** desenvolvimento e revisão do frontend, experiência do usuário, responsividade, acessibilidade, alto contraste, criação da identidade visual e do logotipo, integração com a API, diagnóstico de falhas, testes de regressão e documentação.
 
 As ferramentas foram utilizadas como apoio à implementação, não como autoridade jurídica. As regras, dados e personagens da demonstração são fictícios. A equipe é responsável por revisar o resultado, validar o funcionamento por meio dos testes e verificar as licenças e os termos de uso aplicáveis ao material entregue.
