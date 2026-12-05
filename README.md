@@ -2,7 +2,7 @@
 
 > Hacklab Glina 2026 · Desafio D-6 (Cartório digital) · protótipo educacional · **Licença:** MIT
 >
-> **Demo:** <https://cartorio-digital-p2f1.onrender.com> (sem cadastro: botão **"Experimentar agora"** ou contas de teste prontas) · **API:** <https://cartorio-digital-p2f1.onrender.com/docs> · **Vídeo pitch (até 3 min):** [Assista à apresentação do Meu Cartório no YouTube](https://youtu.be/rgT-EFvOS4c)
+> **Demo:** <https://cartorio-digital-p2f1.onrender.com> (sem cadastro: botão **"Experimentar agora"** ou contas de teste prontas) · **API:** <https://cartorio-digital-p2f1.onrender.com/docs> · **Vídeo pitch (até 3 min):** [Assista à apresentação do Meu Cartório no YouTube]([https://youtu.be/rgT-EFvOS4c](https://youtu.be/rgT-EFvOS4c?si=y-eWs_aOivJYYP_i))
 >
 > [![testes](https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml/badge.svg)](https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml)
 
