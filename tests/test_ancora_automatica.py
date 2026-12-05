@@ -223,7 +223,15 @@ def test_rede_fora_do_ar_nao_afeta_a_execucao(app, api, configurada, monkeypatch
     assert _ancoragens(app, sb) == []                     # só a âncora não aconteceu
     falha = api.get("/api/auditoria/ancora", headers={"X-Sandbox": sb}).json()["automatica"]["ultima_falha"]
     assert falha and falha["sandbox"] == sb[:8] and "não respondeu" in falha["motivo"]
+    assert sb not in str(falha), "ID completo não deve sair no diagnóstico"
+    outro = _sandbox(api)
+    assert outro != sb
+    assert api.get("/api/auditoria/ancora", headers={"X-Sandbox": outro}).json()["automatica"]["ultima_falha"] is None
+    assert api.get("/api/auditoria/ancora", headers={"X-Sandbox": sb}).json()["automatica"]["ultima_falha"] == falha
     assert api.get("/api/auditoria/verificar", headers={"X-Sandbox": sb}).json()["integra"] is True
+    monkeypatch.delenv("ANCORA_PRIVATE_KEY")
+    resposta_manual = api.post("/api/auditoria/ancorar", headers={"X-Sandbox": outro, "X-Persona": "auditoria"})
+    assert resposta_manual.status_code == 200 and resposta_manual.json()["automatica"]["ultima_falha"] is None
 
 
 def test_transacao_revertida_nao_vira_ancoragem(app, api, configurada):

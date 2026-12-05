@@ -128,7 +128,7 @@ def criar_app(url_banco: str | None = None) -> FastAPI:
         @app.middleware("http")
         async def servir_frontend(request, call_next):
             response = await call_next(request)
-            if response.status_code != 404:
+            if response.status_code != 404 or request.method not in {"GET", "HEAD"}:
                 return response
 
             caminho = request.url.path.lstrip("/")
@@ -142,10 +142,21 @@ def criar_app(url_banco: str | None = None) -> FastAPI:
             raiz = dist.resolve()
             if raiz in arquivo.parents and arquivo.is_file():
                 return FileResponse(arquivo, headers={"Cache-Control": "no-cache"})
+            # Asset ausente deve ser 404, não HTML com sucesso (especialmente JS/CSS).
+            if Path(caminho).suffix or raiz not in arquivo.parents:
+                return response
             # Fallback para rotas do cliente (SPA).
             if request.url.path == "/" or not request.url.path.startswith(("/docs", "/redoc", "/openapi.json")):
                 return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
             return response
+
+    @app.middleware("http")
+    async def proteger_respostas(request, call_next):
+        response = await call_next(request)
+        # A demonstração não precisa enviar a URL de origem para recursos externos.
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     return app
 

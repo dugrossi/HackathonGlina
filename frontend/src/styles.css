@@ -919,3 +919,25 @@ input[name="percent"], input[name="price"], #offerCotas, #transferCotas, #simCot
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* Evidências públicas da demonstração: links nativos, área confortável e sem dependência de sessão. */
+.portal-evidence { min-width: 0; }
+.portal-evidence h2 { margin-top: 8px; }
+.evidence-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px 16px; padding: 0; list-style: none; }
+.evidence-links li { min-width: 0; }
+.evidence-links a { display: flex; align-items: center; min-height: 44px; padding-block: 6px; color: var(--teal-2); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+
+/* Refluxo em telas estreitas com texto ampliado: conteúdo continua visível,
+   sem ocultar overflow nem reduzir o tamanho escolhido pelo visitante. */
+@media (max-width: 430px) {
+  .content-column :is(.card-head, .flex-between, .message-top, .data-row) { flex-wrap: wrap; }
+  .content-column :is(.card-head, .flex-between, .message-top, .notice, .data-row, .step-item, .timeline-item) > * { min-width: 0; max-width: 100%; }
+  .content-column :is(.card-head, .flex-between, .message-top, .notice, .data-row, .step-item, .timeline-item, .stat, .message-body) { overflow-wrap: anywhere; }
+  .content-column :is(.button, .pill) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .content-column .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .content-column .stat { min-width: 0; }
+  .content-column .step-item { grid-template-columns: 28px minmax(0, 1fr); }
+  .content-column .timeline-item { grid-template-columns: 13px minmax(0, 1fr); }
+  .content-column .table-wrap { min-width: 0; max-width: 100%; }
+  .content-column :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+}

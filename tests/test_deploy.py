@@ -82,3 +82,23 @@ def test_titular_do_portal_tem_posicao_propria(tmp_path):
     headers = {"X-Sandbox": dados["sandbox"], "X-Persona": "titular-portal"}
     sucessao = api.get("/api/titular/sucessao", headers=headers).json()
     assert sucessao["historico"] == [] and sucessao["posicao"]["cotas"] == 0
+
+
+def test_fallback_spa_nao_mascara_asset_ausente_ou_metodo_incorreto(tmp_path):
+    api = TestClient(criar_app(f"sqlite:///{tmp_path / 'fallback.db'}"))
+    for rota in ("/", "/app.js", "/styles.css", "/rota-interna-sem-extensao"):
+        r = api.get(rota)
+        assert r.status_code == 200
+        assert r.headers["referrer-policy"] == "no-referrer"
+        assert r.headers["x-content-type-options"] == "nosniff"
+    for rota in ("/arquivo-inexistente.js", "/arquivo-inexistente.css", "/api/rota-inexistente"):
+        r = api.get(rota)
+        assert r.status_code == 404 and r.json()["erro"] == "nao_encontrado"
+        assert r.headers["x-content-type-options"] == "nosniff"
+    for rota in ("/", "/app.js", "/rota-interna-sem-extensao"):
+        r = api.post(rota, json={})
+        assert r.status_code == 404 and r.json()["erro"] == "nao_encontrado"
+    assert api.request("HEAD", "/app.js").status_code == 200
+    saude = api.get("/api/saude")
+    assert saude.headers["referrer-policy"] == "no-referrer"
+    assert saude.headers["cache-control"] == "no-store"

@@ -139,3 +139,36 @@ def test_consulta_publica_sem_sandbox(api, configurada, monkeypatch):
         monkeypatch.delenv(nome)
     status = cliente.get("/api/publico/ancora").json()
     assert not status["configurada"] and status["contrato_configurado"] is None
+
+
+def test_rpc_nao_expoe_diagnostico_bruto_do_provedor(monkeypatch):
+    import json
+    import urllib.request
+
+    monkeypatch.setenv("SEPOLIA_RPC_URL", "https://rpc.example.invalid/ficticio")
+    segredo = "segredo-ficticio-na-url"
+
+    class Resposta:
+        def __init__(self, dados):
+            self.dados = dados
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps(self.dados).encode()
+
+    for mensagem, esperado in ((segredo, "erro RPC"), ("nonce too low " + segredo, "nonce too low"),
+                               ("already known " + segredo, "already known"),
+                               ("replacement transaction underpriced " + segredo, "replacement transaction underpriced")):
+        monkeypatch.setattr(urllib.request, "urlopen", lambda *args, **kwargs: Resposta({"error": {"message": mensagem}}))
+        with pytest.raises(ancora.ServicoExterno) as exc:
+            ancora._rpc("eth_sendRawTransaction", [])
+        assert esperado in exc.value.mensagem and segredo not in exc.value.mensagem
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *args, **kwargs: Resposta({"foo": segredo}))
+    with pytest.raises(ancora.ServicoExterno) as exc:
+        ancora._rpc("eth_chainId", [])
+    assert segredo not in exc.value.mensagem

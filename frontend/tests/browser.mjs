@@ -12,6 +12,10 @@ async function auditPage(page, id, step) {
     console.log('Contraste:', JSON.stringify(result.violations.filter(v=>v.id==='color-contrast').flatMap(v=>v.nodes.map(n=>({target:n.target,summary:n.failureSummary})))));
   }
   const overflow=await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth));
+  if (overflow > 2) {
+    const culprits = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => !el.closest('.table-wrap') && el.getBoundingClientRect().right > document.documentElement.clientWidth + 2).slice(0, 20).map(el => ({tag:el.tagName, class:el.getAttribute('class'), right:Math.round(el.getBoundingClientRect().right)})));
+    console.log('Elementos fora da viewport:', JSON.stringify({journey:id,step,culprits}));
+  }
   a11y.push({journey:id,step,overflow,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});
 }
 
@@ -69,6 +73,18 @@ async function journey(id, viewport, total) {
     for(n=2;n<=total;n++){
       await visible(next);await next.click();await visible(progress(n));await check();
       if(([7,10,12,18,24,total]).includes(n))await auditPage(page,id,n);
+      if(id==='sofia'&&[7, total].includes(n)){
+        await page.setViewportSize({width:320,height:740});
+        for(let k=0;k<4;k++)await page.locator('#fontUp').click();
+        await auditPage(page,id,`passo ${n}, 320px, texto ampliado`);
+        const panelOverflow=await panel.evaluate(el=>Math.max(0,el.scrollWidth-el.clientWidth));
+        assert(panelOverflow<=2,`Painel da jornada excede largura em ${panelOverflow}px`);
+        await page.locator('#contrastToggle').click();
+        await auditPage(page,id,`passo ${n}, 320px, texto ampliado e alto contraste`);
+        await page.locator('#contrastToggle').click();
+        for(let k=0;k<4;k++)await page.locator('#fontDown').click();
+        await page.setViewportSize(viewport);
+      }
       if(id==='sofia'&&n===7){
         await page.reload();await visible(progress(n));await check();
         assert.equal(await page.evaluate(()=>sessionStorage.getItem('cd.sandbox')),sb);
@@ -107,7 +123,22 @@ async function journey(id, viewport, total) {
 try {
   const portal = await browser.newContext({viewport:{width:390,height:844}});
   const page = await portal.newPage();
+  const writesBeforeSandbox=[];
+  page.on('request', request => { if (!['GET','HEAD'].includes(request.method())) writesBeforeSandbox.push(request.method()); });
   await page.goto(base);
+  await page.setViewportSize({width:320,height:740});
+  const evidence=page.getByRole('region',{name:'Conheça e confira o protótipo'});
+  await visible(evidence);
+  assert.equal(await evidence.getByRole('link').count(),4);
+  assert.equal(await evidence.getByRole('link',{name:/Vídeo de apresentação/}).getAttribute('href'),'https://youtu.be/rgT-EFvOS4c');
+  assert.equal(await evidence.getByRole('link',{name:/Configuração pública/}).getAttribute('href'),'/api/publico/ancora');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('cd.sandbox') || ''),'','Entrada pública não pode criar sandbox');
+  assert.deepEqual(writesBeforeSandbox,[],'Entrada pública não pode enviar mutações');
+  await auditPage(page,'portal','entrada estreita 320px');
+  for (let k=0;k<4;k++) await page.locator('#fontUp').click();
+  assert.equal(await page.locator('#fontUp').isDisabled(),true);
+  await auditPage(page,'portal','entrada 320px com texto ampliado');
+  for (let k=0;k<4;k++) await page.locator('#fontDown').click();
   await page.setViewportSize({width:1920,height:1080});
   await page.locator('#contrastToggle').click();
   await visible(page.locator('.portal-hero-art'));
@@ -149,10 +180,19 @@ try {
   await cadastro.locator('[name="tipo_documento"]').selectOption('RG');
   await cadastro.locator('[name="documento"]').fill('RG987654');
   await cadastro.locator('[name="data_nascimento"]').fill('1958-03-12');
+  await cadastro.locator('[name="jurisdicao"]').selectOption('C');
+  let enviosLivres=0;
+  const contarCadastro = req => { if(req.method()==='POST' && new URL(req.url()).pathname==='/api/portal/cidadaos') enviosLivres++; };
+  page.on('request',contarCadastro);
+  await cadastro.locator('button[type="submit"]').click();
+  await visible(page.getByRole('alert').filter({hasText:'Cora precisa de convite'}));
+  assert.equal(enviosLivres,0,'Cadastro em Cora sem regra não deve chegar à API');
   await cadastro.locator('[name="jurisdicao"]').selectOption('A');
   assert.equal(await page.locator('#invite').getAttribute('required'),null);
   await page.locator('[data-form="portalRegister"] button[type="submit"]').click();
   await visible(page.getByRole('heading',{name:'Bem-vindo, António Almeida',exact:true}));
+  assert.equal(enviosLivres,1,'Cadastro permitido deve enviar somente uma vez');
+  page.off('request',contarCadastro);
   assert.equal(await page.locator('[data-action="enterArea:owner"]').count(),0);
   await page.reload();
   await visible(page.getByRole('heading',{name:'Bem-vindo, António Almeida',exact:true}));

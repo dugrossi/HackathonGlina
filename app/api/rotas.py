@@ -994,7 +994,7 @@ def ancora_status(request: Request, sb: str = SB):
             if recibo and recibo.resultado:
                 detalhe.update(recibo.resultado)
             ancoragens.append(detalhe)
-        return ancora.status() | {"ancoragens": ancoragens}
+        return ancora.status(sb) | {"ancoragens": ancoragens}
     return _ler(request, sb, None, fn)
 
 
@@ -1008,7 +1008,7 @@ def ancorar(request: Request, sb: str = SB, persona: str = PERSONA):
     def conferir(s, a):
         if a is None or a.tipo not in {"auditor", "analista"}:
             raise PermissaoNegada("Só a auditoria ou um analista ancoram a trilha.")
-        st = ancora.status()
+        st = ancora.status(sb)
         if not st["ativa"]:
             return st | {"ancorado": False}
         cadeia = auditoria.verificar(s, sb)

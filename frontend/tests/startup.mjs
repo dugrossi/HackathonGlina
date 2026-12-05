@@ -28,14 +28,50 @@ async function checkStartup(source) {
       let body = Object.hasOwn(responses,path)?responses[path]:path.endsWith('/personas')?[{chave:'pedro',nome:'Pedro',tipo:'cliente'}]:{};
       if (typeof body === 'function') body = await body(options);
       const status = body?.httpStatus || 200;
-      return {ok:status>=200&&status<300,status,text:async()=>JSON.stringify(body)};
+      return {ok:status>=200&&status<300,status,text:async()=>typeof body?.rawText==='string'?body.rawText:JSON.stringify(body)};
     };
-    const start = source.replace('  loadSession().catch(error => {','  return { loadSession, enterDemo, openLogin, render, state, validateIndications, beneficiaryRow, renderLanding, renderLogin, applyAccessibility, registerAccount, authenticateAccount, linkAccount, finishPortalLogin, renderAccess, renderOffer, renderMarket, renderOwner, renderQuinhao, renderRules, renderDemo, allowedPage, titleCase, tourPage, renderMachines, renderAudit, renderContest, renderReceipt, refusalHtml, rotulo, est, validatePublicContact, renderPublicBeneficiary, renderAnalyst, renderExecutor };\n  loadSession().catch(error => {');
+    const start = source.replace('  loadSession().catch(error => {','  return { loadSession, enterDemo, openLogin, render, state, validateIndications, beneficiaryRow, renderLanding, renderLogin, applyAccessibility, registerAccount, authenticateAccount, linkAccount, finishPortalLogin, renderAccess, renderOffer, renderMarket, renderOwner, renderQuinhao, renderRules, renderDemo, allowedPage, titleCase, tourPage, renderMachines, renderAudit, renderContest, renderReceipt, refusalHtml, rotulo, est, validatePublicContact, renderPublicBeneficiary, renderAnalyst, renderExecutor, runTourStep, journeyProgress, doAction };\n  loadSession().catch(error => {');
     if (start === source) throw Error('Test hook missing');
     const app = new Function('document','window','fetch','AbortController','setTimeout','clearTimeout','TextEncoder',start.replace('(() => {','return (() => {'))(doc,win,fetch,class {signal={};abort(){}},(_fn,ms)=>{timeouts.push(ms);return 1;},()=>{},TextEncoder);
-    return {app,root:els['#mainContent'],footer,calls,timeouts,requests};
+    return {app,root:els['#mainContent'],footer,calls,timeouts,requests,toastRegion:els['#toastRegion']};
   }
   function assert(ok, msg) { if (!ok) throw Error(msg); }
+  const tourSb = '0123456789abcdef0123456789abcdef';
+  const journey = {id:'sofia',passos:[{},{}]};
+  const progressPath = '/api/demo/roteiro/sofia/progresso', firstPath = '/api/demo/roteiro/sofia/passos/1', nextPath = '/api/demo/roteiro/sofia/passos/2';
+  const tourProgress = {jornada:'sofia',sandbox:tourSb,total:2,iniciada:true,concluida:false,proximo:2,proximo_passo:{n:2},em_execucao:null,parada_em:null};
+  for (const bad of [{}, {...tourProgress,sandbox:'outro'}, {...tourProgress,proximo:1}, {httpStatus:410}]) {
+    const invalid = fixture({}, {[progressPath]:bad});
+    invalid.app.state.journeys=[journey]; invalid.app.state.tourSandboxes={sofia:tourSb};
+    assert((await invalid.app.journeyProgress(journey)).restartRequired, 'Progresso inconsistente deve exigir confirmação');
+    await invalid.app.runTourStep('sofia').then(()=>{throw Error('Progresso inválido aceito');},()=>{});
+    assert(!invalid.requests.some(r=>r.method==='POST') && invalid.app.state.tourSandboxes.sofia===tourSb,'Tour criou outra sandbox sem autorização');
+  }
+  const rejectedAction = fixture({}, {[progressPath]:{}});
+  rejectedAction.app.state.mode='sandbox'; rejectedAction.app.state.journeys=[journey]; rejectedAction.app.state.tourSandboxes={sofia:tourSb};
+  let errorToasts = 0; rejectedAction.toastRegion.appendChild = () => { errorToasts++; };
+  await rejectedAction.app.doAction('tourNext:sofia');
+  assert(errorToasts===1 && !rejectedAction.requests.some(r=>r.method==='POST'),'Erro assíncrono da jornada não foi apresentado ao visitante');
+  const badStep = fixture({}, {[progressPath]:tourProgress,[nextPath]:{sandbox:'fedcba9876543210fedcba9876543210'}});
+  badStep.app.state.journeys=[journey]; badStep.app.state.tourSandboxes={sofia:tourSb};
+  await badStep.app.runTourStep('sofia').then(()=>{throw Error('Resultado inválido aceito');},()=>{});
+  assert(!badStep.app.state.tour && badStep.app.state.tourSandboxes.sofia===tourSb && badStep.requests.filter(r=>r.method==='POST').length===1,'Tour adotou resposta de outra sandbox');
+  const savedTour = {};
+  const uncertain = fixture(savedTour, {[firstPath]:{}});
+  uncertain.app.state.journeys=[journey];
+  await uncertain.app.runTourStep('sofia').then(()=>{throw Error('Início inválido aceito');},()=>{});
+  assert((await uncertain.app.journeyProgress(journey)).restartRequired,'Início ambiguo não bloqueado');
+  const reloadedTour = fixture(savedTour); reloadedTour.app.state.journeys=[journey];
+  await reloadedTour.app.runTourStep('sofia').then(()=>{throw Error('Início não confirmado repetido');},()=>{});
+  assert(!reloadedTour.requests.some(r=>r.method==='POST'),'Recarregar página repetiu criação ambígua');
+  const landing = fixture();
+  const publicHtml = landing.app.renderLanding();
+  assert(publicHtml.includes('15, 30 ou 45 dias') && publicHtml.includes('45</strong> em Cora'), 'Prazo público da jurisdição C ausente');
+  assert(publicHtml.includes('2 de 3 em Aurora e Bruma; 3 de 3 em Cora'), 'Quórum público impreciso');
+  assert(publicHtml.includes('Cora é um exemplo que pode ser cadastrado') && publicHtml.includes('US$ 25 mil'), 'Regra opcional de Cora apresentada como inicial ou incompleta');
+  assert(publicHtml.includes('https://youtu.be/rgT-EFvOS4c') && publicHtml.includes('href="/api/publico/ancora"'), 'Evidências públicas inacessíveis');
+  assert(landing.calls.length === 0, 'Evidências públicas não devem iniciar sessão ou chamar a rede');
+  assert(landing.app.renderLogin().includes('armazenada apenas neste navegador'), 'Limite da conta local deve estar explícito');
   const demoPeople = [{chave:'pedro',nome:'Pedro',tipo:'cliente'}];
   const ready = {'/api/demo/personas?incluir_perfis=true':demoPeople,'/api/saude':{ok:true},'/api/demo/sandbox':{sandbox:'novo',personas:demoPeople},'/api/demo/relogio':{},'/api/demo/roteiro':{jornadas:[]}};
   const boot = fixture({},ready);
@@ -52,6 +88,12 @@ async function checkStartup(source) {
   const unavailable = fixture({}, {...ready,'/api/saude':{httpStatus:503,mensagem:'Servidor indisponível'}});
   await unavailable.app.enterDemo();
   assert(unavailable.root.innerHTML.includes('Tentar novamente')&&!unavailable.root.innerHTML.includes('page-loading')&&!unavailable.calls.includes('/api/demo/sandbox'),'Falha do servidor sem recuperação visual');
+  const proxy = fixture({}, {...ready,'/api/saude':{httpStatus:503,rawText:'<html>ERRO DE PROXY INTERNO</html>'}});
+  await proxy.app.enterDemo();
+  assert(proxy.root.innerHTML.includes('Servidor temporariamente indisponível') && !proxy.root.innerHTML.includes('ERRO DE PROXY INTERNO') && !proxy.calls.includes('/api/demo/sandbox'),'HTML de erro do proxy não deve vazar nem permitir criação');
+  const proxyOk = fixture({}, {...ready,'/api/demo/sandbox':{rawText:'<html>RESPOSTA INVÁLIDA</html>'}});
+  await proxyOk.app.enterDemo();
+  assert(proxyOk.root.innerHTML.includes('resposta inesperada') && !proxyOk.root.innerHTML.includes('RESPOSTA INVÁLIDA') && !proxyOk.app.state.sandbox,'HTML HTTP 200 não pode ser tratado como sessão criada');
   const invalid = fixture({}, {...ready,'/api/demo/sandbox':{}});
   await invalid.app.enterDemo();
   assert(invalid.root.innerHTML.includes('Não foi possível abrir o sandbox')&&!invalid.app.state.sandbox,'Resposta inválida adotada');
@@ -94,7 +136,7 @@ async function checkStartup(source) {
   assert(fresh.app.validateIndications(single,guards,people).length===1,'Indicação única falhou');
   let rejected=false;try{fresh.app.validateIndications([{...single[0],representante:null}],guards,people)}catch{rejected=true}assert(rejected,'Menor sem representante aceito');
   fresh.app.state.sandbox='teste';fresh.app.state.mode='sandbox';assert(fresh.app.renderLanding().includes('Início do sandbox'),'Início do sandbox incorreto');
-  fresh.app.state.authView='register';assert(fresh.app.renderLogin().includes('Confirmar senha'),'Tela cadastro ausente');
+  fresh.app.state.authView='register';assert(fresh.app.renderLogin().includes('Confirmar senha') && fresh.app.renderLogin().includes('Cora (somente com convite)'),'Tela cadastro ou orientação de Cora ausente');
   const identity = {nome:'Maria Exemplo',tipo_documento:'RG',documento:'RG12345',data_nascimento:'1990-01-01',jurisdicao:'A'};
   const account=await fresh.app.registerAccount('novo@cartorio.test','senha-de-teste','senha-de-teste','convite-individual',identity);
   assert(account.digest!=='senha-de-teste' && account.salt.length===32,'Credencial armazenada incorretamente');
@@ -116,6 +158,24 @@ async function checkStartup(source) {
   const freeEmail='livre@cartorio.test';
   let noDoc=false;try{await free.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','')}catch{noDoc=true}
   assert(noDoc&&!free.calls.length,'Cadastro sem identidade foi aceito');
+  let coraLivre=false;try{await free.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','',{...identity,jurisdicao:'C'})}catch(e){coraLivre=e.message.includes('Cora precisa de convite')}
+  assert(coraLivre && !free.calls.length,'Cora sem regra inicial não deve chamar a API nem criar conta');
+  const conviteCora = fixture({}, {'/api/portal/convites/aceitar':{role:'owner',key:'antonio',workspace}});
+  assert((await conviteCora.app.registerAccount('cora@cartorio.test','senha-de-teste','senha-de-teste','convite-cora',{...identity,jurisdicao:'C'})).role==='owner' && conviteCora.calls.includes('/api/portal/convites/aceitar'),'Convite válido de Cora deve continuar sendo verificado pela API');
+  // A resposta pode se perder depois de o servidor criar o sandbox. Uma segunda tentativa
+  // com a identidade igual deve reenviar a mesma chave, não criar um novo ambiente.
+  let requestsCitizen = [];
+  const retry = fixture({}, {'/api/portal/cidadaos':options=>{
+    requestsCitizen.push(JSON.parse(options.body));
+    return requestsCitizen.length===1 ? {httpStatus:503,mensagem:'Falha temporária'} : citizen;
+  }});
+  let lost=false;try{await retry.app.registerAccount('retry@cartorio.test','senha-de-teste','senha-de-teste','',identity)}catch{lost=true}
+  assert(lost,'Falha temporária não foi informada');
+  await retry.app.registerAccount('retry@cartorio.test','senha-de-teste','senha-de-teste','',identity);
+  assert(requestsCitizen.length===2 && requestsCitizen[0].chave_pedido===requestsCitizen[1].chave_pedido,'Repetição de cadastro ambíguo consumiu outro identificador');
+  const concurrent = fixture({}, {'/api/portal/cidadaos':citizen});
+  await Promise.all(['a@cartorio.test','b@cartorio.test'].map(email=>concurrent.app.registerAccount(email,'senha-de-teste','senha-de-teste','',identity)));
+  assert((await concurrent.app.authenticateAccount('a@cartorio.test','senha-de-teste')).role==='citizen' && (await concurrent.app.authenticateAccount('b@cartorio.test','senha-de-teste')).role==='citizen','Cadastro simultâneo sobrescreveu uma conta');
   const guest=await free.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','',identity);
   assert(guest.role==='citizen' && guest.key==='cidadao-portal' && free.calls.includes('/api/portal/cidadaos'),'Cadastro sem convite não criou cidadão');
   assert((await free.app.authenticateAccount(freeEmail,'senha-de-teste')).role==='citizen','Login sem convite falhou');
@@ -130,6 +190,7 @@ async function checkStartup(source) {
   assert(relink,'Conta vinculada pôde trocar de identidade');
   const restored=fixture({'cd.role':'unlinked','cd.accountEmail':'livre@cartorio.test','cd.page':'owner',accounts:{'cd.accounts.v1':JSON.stringify({[freeEmail]:{role:'unlinked',key:'',salt:guest.salt,digest:guest.digest}})}});
   await restored.app.loadSession();
+  assert(!restored.root.innerHTML.includes('<option value="C">'),'Cadastro legado ofereceu Cora sem convite');
   assert(restored.root.innerHTML.includes('Complete seu cadastro') && !restored.app.allowedPage('owner') && restored.calls.length===0,'Cadastro legado não solicitou identidade');
   const refused=fixture({}, {'/api/portal/convites/aceitar':{httpStatus:403,mensagem:'Convite inválido'},'/api/portal/cidadaos':citizen});
   let badRegister=false;try{await refused.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','invalido',identity)}catch{badRegister=true}
@@ -182,7 +243,7 @@ async function checkStartup(source) {
   const ownerRole = fixture({'cd.sandbox':'teste','cd.persona':'antonio','cd.role':'owner','cd.accountEmail':'titular@cartorio.test',accounts:{'cd.accounts.v1':JSON.stringify({'titular@cartorio.test':{role:'owner',key:'antonio'}})}});
   assert(ownerRole.app.allowedPage('market')&&ownerRole.app.allowedPage('owner')&&!ownerRole.app.allowedPage('audit'),'Titular perdeu serviços do cidadão ou ganhou acesso à equipe');
   assert(f.app.est('quinhao','EM_REVISAO')==='Em revisão por analista'&&f.app.rotulo('acoes','recusado:executar')==='Tentativa recusada: executar o quinhão'&&f.app.rotulo('canais','whatsapp')==='WhatsApp','Rótulo sem acento');
-  return ['Inicialização e cliques concorrentes','Aquecimento do Render','Falha e resposta inválida','Reutilização e expiração','410 repetido sem carregamento infinito','Recibo da execução','Auditoria após adulteração','Contestação já registrada','Cartão “Por que não deu”','Validação do contato público','Estou bem após execução','Código de acesso','Mercado e propostas','Prova de vida','Resultado da execução e parecer','Cora','Tour guiado','Máquinas de estados','Persona da equipe','Marco e permissões de mercado','Rótulos','Cadastro e login','Rejeição de senha e perfil incorretos','E-mail duplicado','Beneficiário único','Representante obrigatório','Início sandbox','Cadastro','Página inicial sem API','Filtragem dos links','Entrada por perfil','Sessão existente restaurada','Cadastro identificado com API','Login sem convite','Permissões de cidadão','Convite inválido','Vínculo posterior','Sessão livre restaurada'];
+  return ['Inicialização e cliques concorrentes','Aquecimento do Render','Falha e resposta inválida','Reutilização e expiração','410 repetido sem carregamento infinito','Recibo da execução','Auditoria após adulteração','Contestação já registrada','Cartão “Por que não deu”','Validação do contato público','Estou bem após execução','Código de acesso','Mercado e propostas','Prova de vida','Resultado da execução e parecer','Cora','Tour guiado e retomada fail-closed','Máquinas de estados','Persona da equipe','Marco e permissões de mercado','Rótulos','Cadastro e login','Rejeição de senha e perfil incorretos','E-mail duplicado','Beneficiário único','Representante obrigatório','Início sandbox','Cadastro','Página inicial sem API','Filtragem dos links','Entrada por perfil','Sessão existente restaurada','Cadastro identificado com API','Login sem convite','Permissões de cidadão','Convite inválido','Vínculo posterior','Sessão livre restaurada'];
 }
 
 const source = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');

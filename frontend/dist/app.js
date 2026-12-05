@@ -281,11 +281,19 @@
     } finally {
       clearTimeout(timeout);
     }
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = { mensagem: text }; }
-    if (!response.ok) {
-      const err = new Error(data?.mensagem || data?.detail || `Não foi possível concluir a operação (${response.status}).`);
-      err.status = response.status; err.data = data; throw err;
+    let data = null, jsonValido = false;
+    try { data = JSON.parse(text); jsonValido = true; } catch { /* Proxy pode retornar HTML; nunca tratar como dado da API. */ }
+    if (!response.ok || !jsonValido) {
+      const mensagem = typeof data?.mensagem === 'string' ? data.mensagem : typeof data?.detail === 'string' ? data.detail : '';
+      const fallback = response.ok
+        ? 'O servidor retornou uma resposta inesperada. Confira o estado da operação antes de tentar novamente.'
+        : response.status >= 500
+          ? 'Servidor temporariamente indisponível. Confira o estado da operação antes de tentar novamente.'
+          : `Não foi possível concluir a operação (${response.status}).`;
+      const err = new Error(mensagem || fallback);
+      err.status = response.ok ? 502 : response.status;
+      err.data = jsonValido && data && typeof data === 'object' ? data : null;
+      throw err;
     }
     return data;
   }
@@ -534,9 +542,9 @@
     $('#portalAccount').textContent = activeRole() ? (state.role === 'unlinked' ? state.accountEmail : cleanName(personName(state.persona))) + ' · ' + activeRole().label : '';
     $('#exitPortal').hidden = !activeRole() && state.mode !== 'sandbox';
     $('#enterPortal').hidden = Boolean(activeRole()) || state.mode === 'sandbox';
-    $('#sandboxEntry').textContent = state.mode === 'sandbox' ? 'Para sandbox' : 'Entrar no sandbox';
+    $('#sandboxEntry').textContent = state.mode === 'sandbox' ? 'Voltar ao sandbox' : 'Entrar no sandbox';
     const mobileDemo = $('#mobileMenu [data-page="demo"]');
-    if (mobileDemo) mobileDemo.textContent = state.mode === 'sandbox' ? 'Para sandbox' : 'Acessar sandbox';
+    if (mobileDemo) mobileDemo.textContent = state.mode === 'sandbox' ? 'Voltar ao sandbox' : 'Acessar sandbox';
     $$('footer [data-page]').forEach(el => { el.hidden = !allowedPage(el.dataset.page) || (el.dataset.page === 'demo' && state.mode !== 'sandbox'); });
     $$('[data-sandbox-only]').forEach(el=>{el.hidden=state.mode!=='sandbox';});
     $$('[data-portal-only]').forEach(el=>{el.hidden=state.mode==='sandbox';});
@@ -593,10 +601,11 @@
       return shell('Bem-vindo, ' + cleanName(personName(state.persona)), 'Selecione a área que deseja acessar.', '<div class="card"><h2>Perfis vinculados à sua conta</h2><div class="form-actions">' + links + '</div></div>' + ownerStartForm() + (canLinkInvite(account) ? inviteLinkForm() : ''), 'home');
     }
     // Prazos: só os que vêm das regras fictícias (nada de estimativa inventada).
-    const steps = [['file','Comunicação','Protocolo na hora','Quem comunica envia o atestado; Bruma pede também a certidão apostilada.'],['shield','Confirmação','2 de 3 guardiões','3 de 3 em Cora. Quem comunicou não confirma o próprio evento.'],['search','Verificação e análise','Identidade e documentos','Revisão humana obrigatória em Bruma, para menores e quando um guardião discorda.'],['clock','Contestação','15 ou 30 dias','15 dias em Aurora, 30 em Bruma, 45 em Cora. Contestação suspende a execução.'],['arrow','Conclusão','Só com tudo cumprido','Portabilidade, resgate, custódia ou venda no mercado secundário, conforme a regra.']];
+    const steps = [['file','Comunicação','Protocolo na hora','Quem comunica envia o atestado; Bruma pede também a certidão apostilada. O exemplo de Cora exige declaração de testemunhas.'],['shield','Confirmação','Quórum por jurisdição','2 de 3 em Aurora e Bruma; 3 de 3 em Cora. Quem comunicou não confirma o próprio evento.'],['search','Verificação e análise','Identidade e documentos','Revisão humana obrigatória em Bruma e quando há discordância. Menores têm proteção especial; no exemplo de Cora, valores acima de US$ 25 mil exigem revisão.'],['clock','Contestação','15, 30 ou 45 dias','15 dias em Aurora, 30 em Bruma, 45 em Cora. Contestação suspende a execução.'],['arrow','Conclusão','Só com tudo cumprido','Portabilidade, resgate, custódia ou venda no mercado secundário, conforme a regra.']];
     return `<section class="portal-hero"><div class="container portal-hero-inner"><div class="portal-hero-copy"><div class="eyebrow">Portal de sucessão digital · demonstração</div><h1>Proteja o futuro.<br>Acompanhe cada etapa.</h1><p>Um caminho claro para registrar beneficiários, comunicar um falecimento e acompanhar processos de sucessão.</p><div class="form-actions"><button class="portal-try" data-action="login:citizen">Entrar no portal</button><button class="portal-report" data-action="startDemo">Experimentar agora no sandbox</button></div></div><div class="portal-hero-art" aria-hidden="true"><svg viewBox="0 0 400 330" fill="none"><rect x="78" y="38" width="244" height="255" rx="28" fill="#e5eeeb" opacity=".12"/><rect x="112" y="69" width="176" height="192" rx="16" fill="#e9f3ee" opacity=".95"/><path d="M144 113h112M144 139h82M144 165h96M144 191h60" stroke="#557b76" stroke-width="7" stroke-linecap="round"/><circle cx="283" cy="228" r="64" fill="#e6b94d"/><path d="M283 184l-34 14v27c0 22 16 35 34 43 18-8 34-21 34-43v-27z" fill="#123f44"/><path d="m267 225 11 11 23-25" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="87" cy="254" r="26" fill="#fff" opacity=".12"/><path d="M54 81h36M72 63v36" stroke="#e6b94d" stroke-width="3" stroke-linecap="round"/></svg></div></div></section>
-      <section class="container portal-info" aria-label="Orientações"><article>${glyph('user')}<h2>Beneficiários</h2><p>Recebeu um código ou acredita ter sido indicado? Encontre o caminho para verificar sua identidade e acompanhar o processo.</p><button data-page="publicBeneficiary" class="portal-link">Acho que sou beneficiário →</button></article><article>${glyph('owner')}<h2>Titulares</h2><p>Registre e revise suas instruções de sucessão, indique beneficiários e escolha pessoas de confiança.</p><button data-action="login:owner:owner" class="portal-link">Minha sucessão →</button></article><article>${glyph('clock')}<h2>Prazos das regras</h2><p>Contestação de <strong>15 dias</strong> em Aurora e <strong>30</strong> em Bruma; busca ativa depois de <strong>7 dias</strong> sem resposta. Nada é transferido automaticamente.</p><button data-page="faq" class="portal-link">Entenda as etapas →</button></article></section>
-      <section class="section portal-journey"><div class="container"><div class="section-head"><div><div class="section-kicker">Entenda o processo</div><h2>Como funciona</h2><p>Cinco etapas. Os prazos são os das regras fictícias de Aurora, Bruma e Cora.</p></div></div><div class="portal-steps">${steps.map(([icon,title,prazo,desc],i)=>`<article><div class="step-icon">${glyph(icon)}<span>${i+1}</span></div><h3>${title}</h3><span class="step-time">${prazo}</span><p>${desc}</p></article>`).join('')}</div><div class="notice warning mt-16"><span class="notice-icon">ⓘ</span><div><strong>Trilha auditável e revisão humana.</strong> O registro não substitui a legislação nem a análise jurídica. Casos de menores, conflitos e documentos pendentes passam por uma pessoa da equipe.</div></div></div></section>`;
+      <section class="container portal-info" aria-label="Orientações"><article>${glyph('user')}<h2>Beneficiários</h2><p>Recebeu um código ou acredita ter sido indicado? Encontre o caminho para verificar sua identidade e acompanhar o processo.</p><button data-page="publicBeneficiary" class="portal-link">Acho que sou beneficiário →</button></article><article>${glyph('owner')}<h2>Titulares</h2><p>Registre e revise suas instruções de sucessão, indique beneficiários e escolha pessoas de confiança.</p><button data-action="login:owner:owner" class="portal-link">Minha sucessão →</button></article><article>${glyph('clock')}<h2>Prazos das regras</h2><p>Contestação de <strong>15 dias</strong> em Aurora, <strong>30</strong> em Bruma e <strong>45</strong> em Cora (regra de exemplo); busca ativa depois de <strong>7 dias</strong> sem resposta. Nada é transferido automaticamente.</p><button data-page="faq" class="portal-link">Entenda as etapas →</button></article></section>
+      <section class="section portal-journey"><div class="container"><div class="section-head"><div><div class="section-kicker">Entenda o processo</div><h2>Como funciona</h2><p>Cinco etapas. Aurora e Bruma são as regras iniciais; Cora é um exemplo que pode ser cadastrado no sandbox.</p></div></div><div class="portal-steps">${steps.map(([icon,title,prazo,desc],i)=>`<article><div class="step-icon">${glyph(icon)}<span>${i+1}</span></div><h3>${title}</h3><span class="step-time">${prazo}</span><p>${desc}</p></article>`).join('')}</div><div class="notice warning mt-16"><span class="notice-icon">ⓘ</span><div><strong>Trilha auditável e revisão humana.</strong> O registro não substitui a legislação nem a análise jurídica. Casos de menores, conflitos e documentos pendentes passam por uma pessoa da equipe.</div></div></div></section>
+      <section class="container section" aria-labelledby="evidenceTitle"><div class="card portal-evidence"><div class="section-kicker">Hacklab Glina 2026 · D-6</div><h2 id="evidenceTitle">Conheça e confira o protótipo</h2><p>Veja a apresentação e consulte a documentação, os testes e a configuração da rede de teste. Não é preciso entrar numa conta ou criar um sandbox para abrir estes recursos.</p><ul class="evidence-links"><li><a href="https://youtu.be/rgT-EFvOS4c" target="_blank" rel="noopener noreferrer">Vídeo de apresentação (nova aba)</a></li><li><a href="https://github.com/dugrossi/HackathonGlina" target="_blank" rel="noopener noreferrer">Código e documentação (nova aba)</a></li><li><a href="https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml" target="_blank" rel="noopener noreferrer">Resultados dos testes (nova aba)</a></li><li><a href="/api/publico/ancora" target="_blank" rel="noopener noreferrer">Configuração pública da âncora (nova aba)</a></li></ul><p class="help-text">A configuração indica o endereço declarado pelo servidor, não comprova sozinha uma transação confirmada. A rede é de teste; a demonstração não transfere patrimônio real.</p></div></section>`;
   }
 
   const normalizeEmail = value => String(value || '').trim().toLowerCase();
@@ -611,8 +620,8 @@
     const bits = await window.crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:210000},key,256);
     return Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('');
   }
-  function identityFields(p = null) {
-    return '<div class="form-grid"><label class="field full">Nome completo fictício<input name="nome" autocomplete="off" minlength="5" maxlength="120" required value="'+esc(p ? cleanName(p.nome) : '')+'" '+(p?'readonly':'')+'></label><label class="field">Tipo de documento<select name="tipo_documento" required><option value="CPF">CPF</option><option value="RG">RG</option></select></label><label class="field">Número do CPF ou RG<input name="documento" required minlength="5" maxlength="24" autocomplete="off"></label><label class="field">Data de nascimento fictícia<input type="date" name="data_nascimento" required max="'+todayIso()+'"></label><label class="field">Jurisdição de residência<select name="jurisdicao" required>'+(p?'<option value="'+esc(p.jurisdicao)+'">'+esc(rotulo('jurisdicoes',p.jurisdicao))+'</option>':'<option value="">Selecione</option><option value="A">Aurora</option><option value="B">Bruma</option><option value="C">Cora</option>')+'</select></label></div><p class="help-text">Use apenas dados e documentos fictícios. A validação não equivale a uma consulta oficial de identidade.</p>';
+  function identityFields(p = null, comConvite = false) {
+    return '<div class="form-grid"><label class="field full">Nome completo fictício<input name="nome" autocomplete="off" minlength="5" maxlength="120" required value="'+esc(p ? cleanName(p.nome) : '')+'" '+(p?'readonly':'')+'></label><label class="field">Tipo de documento<select name="tipo_documento" required><option value="CPF">CPF</option><option value="RG">RG</option></select></label><label class="field">Número do CPF ou RG<input name="documento" required minlength="5" maxlength="24" autocomplete="off"></label><label class="field">Data de nascimento fictícia<input type="date" name="data_nascimento" required max="'+todayIso()+'"></label><label class="field">Jurisdição de residência<select name="jurisdicao" required>'+(p?'<option value="'+esc(p.jurisdicao)+'">'+esc(rotulo('jurisdicoes',p.jurisdicao))+'</option>':'<option value="">Selecione</option><option value="A">Aurora</option><option value="B">Bruma</option>'+(comConvite?'<option value="C">Cora (somente com convite)</option>':''))+'</select></label></div><p class="help-text">Use apenas dados e documentos fictícios. A validação não equivale a uma consulta oficial de identidade.</p>';
   }
   function formIdentity(get) {
     return Object.fromEntries(['nome','tipo_documento','documento','data_nascimento','jurisdicao'].map(k=>[k,String(get(k)||'').trim()]));
@@ -628,10 +637,32 @@
     if (!dados.jurisdicao) throw new Error('Selecione sua jurisdição.');
     return {...dados,nome:dados.nome.trim().replace(/\s+/g,' '),documento:numero};
   }
+  // Reusar a chave idempotente ao repetir a mesma identidade após falha de rede.
+  // Só guarda hash e chave em memória, nunca senha ou documento bruto no armazenamento.
+  const pendingCitizenRequests = new Map();
   async function createCitizen(email, dados) {
-    const binding = await api('/portal/cidadaos',{method:'POST',noSandbox:true,noPersona:true,body:{...validatePortalIdentity(dados),email,chave_pedido:window.crypto.randomUUID().replaceAll('-','')}});
-    if (!validBinding(binding) || binding.role !== 'citizen' || binding.key !== 'cidadao-portal' || !binding.workspace) throw new Error('Não foi possível criar o perfil de cidadão.');
-    return binding;
+    const identidade = validatePortalIdentity(dados);
+    if (!['A','B'].includes(identidade.jurisdicao)) throw new Error('Novas contas sem convite usam Aurora ou Bruma. Cora precisa de convite de um cenário com essa regra cadastrada.');
+    const campos = [email, identidade.nome, identidade.tipo_documento, identidade.documento, identidade.data_nascimento, identidade.jurisdicao];
+    const digest = await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(campos)));
+    const fingerprint = Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+    let pedido = pendingCitizenRequests.get(email);
+    if (!pedido || pedido.fingerprint !== fingerprint) {
+      pedido = {fingerprint, key:window.crypto.randomUUID().replaceAll('-','')};
+      pendingCitizenRequests.set(email,pedido);
+      if (pendingCitizenRequests.size > 20) pendingCitizenRequests.delete(pendingCitizenRequests.keys().next().value);
+    }
+    try {
+      const binding = await api('/portal/cidadaos',{method:'POST',noSandbox:true,noPersona:true,body:{...identidade,email,chave_pedido:pedido.key}});
+      if (!validBinding(binding) || binding.role !== 'citizen' || binding.key !== 'cidadao-portal' || !binding.workspace) throw new Error('Não foi possível criar o perfil de cidadão.');
+      if (pendingCitizenRequests.get(email) === pedido) pendingCitizenRequests.delete(email);
+      return binding;
+    } catch (error) {
+      // Recusa confirmada pelo servidor: novo pedido é seguro quando o usuário corrigir os dados.
+      // Erros de rede, 5xx ou resposta inválida são ambíguos e conservam a chave.
+      if (error.status >= 400 && error.status < 500 && pendingCitizenRequests.get(email) === pedido) pendingCitizenRequests.delete(email);
+      throw error;
+    }
   }
   function inviteLinkForm() {
     const p = state.personas.find(p=>p.chave===state.persona);
@@ -649,8 +680,11 @@
     const dados = validatePortalIdentity(identity);
     const binding = String(code || '').trim() ? await acceptInvite(email, code, dados) : await createCitizen(email, dados);
     const account = {...binding,salt,digest};
-    accounts[email] = account;
-    window.localStorage.setItem('cd.accounts.v1',JSON.stringify(accounts));
+    // A API e PBKDF2 são assíncronos; outra conta pode ter sido gravada nesse intervalo.
+    const current = readAccounts();
+    if (Object.hasOwn(current,email)) throw new Error('Este e-mail já possui cadastro. Entre com sua senha.');
+    current[email] = account;
+    window.localStorage.setItem('cd.accounts.v1',JSON.stringify(current));
     return account;
   }
   async function acceptInvite(email, code, identity, origin) {
@@ -681,7 +715,7 @@
   }
   function renderLogin() {
     const registering = state.authView === 'register';
-    const ownForm = `<form data-form="${registering?'portalRegister':'portalLogin'}"><div class="field"><label for="loginEmail">E-mail</label><input id="loginEmail" name="email" type="email" required maxlength="160" autocomplete="username" placeholder="usuario@cartorio.test"></div><div class="field mt-12"><label for="loginPassword">Senha</label><input id="loginPassword" name="password" type="password" required minlength="8" maxlength="128" autocomplete="${registering?'new-password':'current-password'}" placeholder="Mínimo de 8 caracteres"></div>${registering?`<div class="field mt-12"><label for="confirmPassword">Confirmar senha</label><input id="confirmPassword" name="confirmation" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></div>${identityFields()}<div class="field mt-12"><label for="invite">Convite de cadastro (opcional)</label><input name="invite" id="invite" type="text" maxlength="128" autocomplete="off" aria-describedby="inviteHelp"><small id="inviteHelp">Não tem convite? Deixe em branco. Se receber um código posteriormente, poderá vincular o perfil na sua conta.</small></div>`:''}<div class="form-actions"><button type="submit" class="button button-dark button-block">${registering?'Criar conta':'Entrar no portal'} ${glyph('arrow')}</button></div></form><div class="login-switch"><span>${registering?'Já tem uma conta?':'Ainda não tem uma conta?'}</span> <button class="portal-link" data-action="authView:${registering?'login':'register'}">${registering?'Entrar':'Criar conta'}</button></div><p class="help-text mt-12">Use um e-mail fictício, como usuario@cartorio.test, e uma senha exclusiva para este navegador. Não há recuperação de senha. Não insira dados reais.</p>`;
+    const ownForm = `<form data-form="${registering?'portalRegister':'portalLogin'}"><div class="field"><label for="loginEmail">E-mail</label><input id="loginEmail" name="email" type="email" required maxlength="160" autocomplete="username" placeholder="usuario@cartorio.test"></div><div class="field mt-12"><label for="loginPassword">Senha</label><input id="loginPassword" name="password" type="password" required minlength="8" maxlength="128" autocomplete="${registering?'new-password':'current-password'}" placeholder="Mínimo de 8 caracteres"></div>${registering?`<div class="field mt-12"><label for="confirmPassword">Confirmar senha</label><input id="confirmPassword" name="confirmation" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></div>${identityFields(null,true)}<div class="field mt-12"><label for="invite">Convite de cadastro (opcional)</label><input name="invite" id="invite" type="text" maxlength="128" autocomplete="off" aria-describedby="inviteHelp"><small id="inviteHelp">Não tem convite? Selecione Aurora ou Bruma e deixe este campo em branco. Cora só está disponível por convite de um cenário em que a regra já foi cadastrada.</small></div>`:''}<div class="form-actions"><button type="submit" class="button button-dark button-block">${registering?'Criar conta':'Entrar no portal'} ${glyph('arrow')}</button></div></form><div class="login-switch"><span>${registering?'Já tem uma conta?':'Ainda não tem uma conta?'}</span> <button class="portal-link" data-action="authView:${registering?'login':'register'}">${registering?'Entrar':'Criar conta'}</button></div><p class="help-text mt-12">Use um e-mail fictício, como usuario@cartorio.test, e uma senha exclusiva para este navegador. A conta é armazenada apenas neste navegador, não é autenticação de produção e não há recuperação de senha. Não insira dados reais.</p>`;
     return `<section class="portal-login"><div class="container login-layout"><div><h1>${registering ? 'Criar conta' : 'Entrar no portal'}</h1><p>${registering?'Crie sua conta de cidadão com e-mail, senha e CPF ou RG fictício. O convite é opcional.':'Entre com seu e-mail e senha. O convite é opcional.'}</p><button class="portal-link" data-page="home">Voltar ao início</button></div><div class="card login-card">${ownForm}</div></div></section>`;
   }
 
@@ -707,9 +741,9 @@
   function renderFaq() {
     if (state.mode !== 'sandbox') {
       const questions = [
-        ['Quanto tempo leva o processo?','Depende das regras aplicáveis. Nas regras fictícias desta demonstração, a contestação dura 15 dias em Aurora, 30 em Bruma e 45 em Cora; a busca ativa começa depois de 7 dias sem resposta ao aviso. As demais etapas dependem de quem precisa agir (guardiões, beneficiário, analista). Pendências e disputas prolongam o processo.'],
+        ['Quanto tempo leva o processo?','Depende das regras aplicáveis. Nas regras fictícias desta demonstração, a contestação dura 15 dias em Aurora, 30 em Bruma e 45 na regra de exemplo de Cora; a busca ativa começa depois de 7 dias sem resposta ao aviso. As demais etapas dependem de quem precisa agir (guardiões, beneficiário, analista). Pendências e disputas prolongam o processo.'],
         ['Como é confirmado o falecimento?','O atestado e os documentos exigidos são conferidos. Dois de três guardiões distintos (três de três em Cora) precisam confirmar; quem comunicou não pode confirmar o próprio evento. Se um guardião discordar, a revisão humana passa a ser obrigatória.'],
-        ['Como funciona a contestação?','Aurora prevê 15 dias e Bruma 30 dias nas regras deste ambiente. O motor combina as regras e aplica a mais exigente; uma contestação pode suspender o quinhão ou o caso inteiro. Quem decide é uma pessoa da equipe, citando um documento externo.'],
+        ['Como funciona a contestação?','Aurora prevê 15 dias, Bruma 30 e a regra de exemplo de Cora 45. O motor combina as regras e aplica a mais exigente; uma contestação pode suspender o quinhão ou o caso inteiro. Quem decide é uma pessoa da equipe, citando um documento externo.'],
         ['E se o beneficiário for menor de idade?','Deve ser indicado um representante legal maior de idade. A análise exige comprovação do vínculo e da representação; o menor recebe em conta de custódia até a maioridade.'],
         ['O patrimônio é transferido automaticamente?','Não. Inatividade apenas gera alerta de prova de vida. Transferência exige identidade, documentos, confirmações, parecer, prazo e autorização de execução.'],
         ['O que acontece se ninguém responder?','Após sete dias sem resposta ao aviso, o assessor inicia a busca ativa por outros canais.'],
@@ -1271,11 +1305,42 @@
   }
 
   // ------------------------------------------------------------------ demonstração e tour executável
+  const TOUR_RESTART_REQUIRED = 'reinicio-necessario';
+  const tourSandboxValid = id => typeof id === 'string' && /^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(id);
+  const tourResponseError = () => new Error('Não foi possível confirmar o estado da jornada. Confira o progresso ou use “Recomeçar” para abrir uma nova cópia.');
+  function validateTourProgress(p, j, sb) {
+    if (!p || p.jornada !== j.id || p.sandbox !== sb || p.total !== j.passos.length ||
+        p.iniciada !== true || typeof p.concluida !== 'boolean' ||
+        (p.proximo === null ? !p.concluida || p.proximo_passo !== null :
+          p.concluida || !Number.isInteger(p.proximo) || p.proximo < 2 || p.proximo > p.total || p.proximo_passo?.n !== p.proximo) ||
+        (p.em_execucao !== null && p.em_execucao !== p.proximo) ||
+        (p.parada_em !== null && (!p.parada_em || p.parada_em.n !== p.proximo || p.parada_em.confere !== false))) {
+      throw tourResponseError();
+    }
+    return p;
+  }
+  function validateTourResult(r, j, n, sb) {
+    if (!r || r.jornada !== j.id || r.n !== n || r.total !== j.passos.length || r.passo?.n !== n ||
+        !tourSandboxValid(r.sandbox) || (n !== 1 && r.sandbox !== sb) ||
+        typeof r.confere !== 'boolean' || r.avancou !== r.confere || typeof r.concluida !== 'boolean' ||
+        !Array.isArray(r.divergencias) || !r.resposta || !Number.isInteger(r.resposta.status) ||
+        r.resposta.status < 100 || r.resposta.status > 599 ||
+        r.proximo !== (r.confere ? n < r.total ? n + 1 : null : n) ||
+        r.concluida !== (r.confere && n === r.total) ||
+        (r.proximo === null ? r.proximo_passo !== null : r.proximo_passo?.n !== r.proximo) ||
+        (n === 1 && (!r.confere || r.resposta.corpo?.sandbox !== r.sandbox ||
+          !Array.isArray(r.resposta.corpo?.personas) || !r.resposta.corpo.personas.length))) {
+      throw tourResponseError();
+    }
+    return r;
+  }
   async function journeyProgress(j) {
     const sb = state.tourSandboxes?.[j.id];
     if (!sb) return null;
-    try { return await api(`/demo/roteiro/${j.id}/progresso`, { noPersona: true, headers: { 'X-Sandbox': sb } }); }
-    catch (e) { if ([404, 410, 422].includes(e.status)) { delete state.tourSandboxes[j.id]; saveState(); return null; } throw e; }
+    if (!tourSandboxValid(sb)) return { restartRequired: true };
+    try {
+      return validateTourProgress(await api(`/demo/roteiro/${j.id}/progresso`, { noPersona: true, headers: { 'X-Sandbox': sb } }), j, sb);
+    } catch (e) { return { restartRequired: true }; }
   }
   async function renderDemo() {
     const [clock, guide] = await Promise.all([api('/demo/relogio', { noPersona: true }), api('/demo/roteiro', { noPersona: true, noSandbox: true })]);
@@ -1286,12 +1351,12 @@
       const p = progress[idx];
       const done = p ? (p.concluida ? j.passos.length : Math.max(0, (p.proximo || 1) - 1)) : 0;
       const next = p?.proximo_passo || (p ? null : { n: 1, descricao: j.passos[0]?.descricao, persona_nome: 'sistema / demo' });
-      const aviso = p?.parada_em
+      const aviso = p?.restartRequired ? 'Não foi possível confirmar a jornada anterior. Use Recomeçar para iniciar uma nova cópia.' : p?.parada_em
         ? `O passo ${p.parada_em.n} teve um resultado diferente do previsto. Recomece em um novo sandbox.`
         : p?.em_execucao != null ? `O passo ${p.em_execucao} aguarda confirmação do resultado. Consulte a jornada novamente em instantes.` : '';
       const active = state.tour?.jornada === j.id && state.sandbox === state.tourSandboxes?.[j.id];
       const steps = j.passos.map((s,i)=>`<li class="${i < done ? 'done' : i === done ? 'next' : ''}"><strong>${esc(s.persona?cleanName(personName(s.persona)):'Sistema')}</strong><p>${esc(s.descricao)}</p><small>${s.espera?.status >= 400 ? 'Bloqueio esperado: HTTP ' + esc(s.espera.status) : s.espera?.status ? 'Resposta esperada: HTTP ' + esc(s.espera.status) : 'Operação esperada: sucesso'}</small></li>`).join('');
-      return `<article class="journey-run ${active ? 'is-active' : ''}"><div class="journey-run-head"><h3>${esc(j.titulo)}</h3>${badge(p?.concluida ? 'Concluída' : p ? `Passo ${done} de ${j.passos.length}` : 'Não iniciada', p?.concluida ? 'success' : p ? 'info' : 'muted')}</div><p>${esc(j.resumo)}</p><div class="progress-track" role="progressbar" aria-label="Passos concluídos de ${esc(j.titulo)}" aria-valuemin="0" aria-valuemax="${j.passos.length}" aria-valuenow="${done}"><span style="width:${done/Math.max(1,j.passos.length)*100}%"></span></div>${aviso ? `<div class="notice warning mt-12"><div>${esc(aviso)}</div></div>` : ''}${p?.concluida ? '<p class="help-text">Jornada concluída. Explore as telas ou recomece.</p>' : !aviso && p && next ? `<p class="journey-next"><span>Próximo passo</span>${esc(next.descricao || '')}${next.persona_nome ? ` <small>· ${esc(cleanName(next.persona_nome))}</small>` : ''}</p>` : ''}<div class="form-actions">${p?.concluida || aviso ? '' : button(`${glyph('play')} ${p ? 'Executar próximo passo' : 'Começar'}`, 'tourNext:' + j.id, 'dark')}${p ? button('Recomeçar', 'tourRestart:' + j.id, 'outline') : ''}</div><details><summary>Ver validações técnicas (${j.passos.length} passos)</summary><ol class="tour-list">${steps}</ol></details></article>`;
+      return `<article class="journey-run ${active ? 'is-active' : ''}"><div class="journey-run-head"><h3>${esc(j.titulo)}</h3>${badge(p?.restartRequired ? 'Confirmação necessária' : p?.concluida ? 'Concluída' : p ? `Passo ${done} de ${j.passos.length}` : 'Não iniciada', p?.concluida ? 'success' : p ? 'info' : 'muted')}</div><p>${esc(j.resumo)}</p><div class="progress-track" role="progressbar" aria-label="Passos concluídos de ${esc(j.titulo)}" aria-valuemin="0" aria-valuemax="${j.passos.length}" aria-valuenow="${done}"><span style="width:${done/Math.max(1,j.passos.length)*100}%"></span></div>${aviso ? `<div class="notice warning mt-12"><div>${esc(aviso)}</div></div>` : ''}${p?.concluida ? '<p class="help-text">Jornada concluída. Explore as telas ou recomece.</p>' : !aviso && p && next ? `<p class="journey-next"><span>Próximo passo</span>${esc(next.descricao || '')}${next.persona_nome ? ` <small>· ${esc(cleanName(next.persona_nome))}</small>` : ''}</p>` : ''}<div class="form-actions">${p?.concluida || aviso ? '' : button(`${glyph('play')} ${p ? 'Executar próximo passo' : 'Começar'}`, 'tourNext:' + j.id, 'dark')}${p ? button('Recomeçar', 'tourRestart:' + j.id, 'outline') : ''}</div><details><summary>Ver validações técnicas (${j.passos.length} passos)</summary><ol class="tour-list">${steps}</ol></details></article>`;
     }).join('');
     const guideGroups = catalogGroups().filter(group => group.title !== 'Para sandbox').map(group => ({...group, items: group.items.filter(([id]) => allowedPage(id))})).filter(group => group.items.length);
     const tabGuide = guideGroups.map(group => `<details><summary>${esc(group.title)}</summary><dl>${group.items.map(([id,title,description]) =>
@@ -1361,15 +1426,28 @@
     if (state.tourBusy) return;
     state.tourBusy = true;
     const btn = $('#tourNextButton'); if (btn) btn.disabled = true;
+    let firstAttempt = false;
     try {
       if (!state.journeys?.length) state.journeys = (await api('/demo/roteiro', { noSandbox: true, noPersona: true })).jornadas || [];
-      let sb = restart ? null : state.tourSandboxes?.[jornadaId];
+      const journey = state.journeys.find(j => j.id === jornadaId);
+      if (!journey || !Array.isArray(journey.passos) || !journey.passos.length) throw tourResponseError();
+      const sb = restart ? null : state.tourSandboxes?.[jornadaId];
       let n = 1;
       if (sb) {
-        try { const p = await api(`/demo/roteiro/${jornadaId}/progresso`, { noPersona: true, headers: { 'X-Sandbox': sb } }); n = p.iniciada ? p.proximo : 1; if (p.parada_em) { toast('A jornada foi interrompida. Use “Recomeçar” para abrir uma nova cópia.', 'info'); return; } if (p.em_execucao != null) { toast('Há uma tentativa reservada. Recomece em uma nova sandbox para evitar repetição.', 'error'); return; } if (n == null) { toast('Esta jornada já terminou. Use “Recomeçar” para ver de novo.', 'info'); return; } }
-        catch (e) { if ([404, 410].includes(e.status)) { sb = null; n = 1; } else throw e; }
+        if (!tourSandboxValid(sb)) throw tourResponseError();
+        const p = validateTourProgress(await api(`/demo/roteiro/${jornadaId}/progresso`, { noPersona: true, headers: { 'X-Sandbox': sb } }), journey, sb);
+        if (p.parada_em) { toast('A jornada foi interrompida. Use “Recomeçar” para abrir uma nova cópia.', 'info'); return; }
+        if (p.em_execucao != null) { toast('Há uma tentativa reservada. Confira o progresso antes de continuar.', 'error'); return; }
+        if (p.concluida) { toast('Esta jornada já terminou. Use “Recomeçar” para ver de novo.', 'info'); return; }
+        n = p.proximo;
       }
-      const r = await api(`/demo/roteiro/${jornadaId}/passos/${n}`, { method: 'POST', noPersona: true, noSandbox: n === 1, headers: n === 1 ? {} : { 'X-Sandbox': sb }, timeout: 60000 });
+      if (n === 1) {
+        firstAttempt = true;
+        // Se a resposta se perder, não criar outra sandbox automaticamente, nem após recarregar.
+        state.tourSandboxes = { ...(state.tourSandboxes || {}), [jornadaId]: TOUR_RESTART_REQUIRED };
+        saveState();
+      }
+      const r = validateTourResult(await api(`/demo/roteiro/${jornadaId}/passos/${n}`, { method: 'POST', noPersona: true, noSandbox: n === 1, headers: n === 1 ? {} : { 'X-Sandbox': sb }, timeout: 60000 }), journey, n, sb);
       if (n === 1 || state.sandbox !== r.sandbox) {
         const personas = r.resposta?.corpo?.personas || (await api('/demo/personas', { noPersona: true, headers: { 'X-Sandbox': r.sandbox } }));
         adoptSandbox(r.sandbox, personas, r.resposta?.corpo?.expira_em || state.expiresAt);
@@ -1397,6 +1475,10 @@
       if (r.resposta?.status >= 400 && corpo.mensagem) state.refusal = { page: state.page, mensagem: corpo.mensagem, regra: corpo.regra, pendentes: corpo.pendentes, codigo_bloqueio: corpo.codigo_bloqueio, fontes: corpo.fontes };
       if (state.page === 'audit' && v.caso_id && /auditoria\?caso/.test(r.rota_chamada)) state.auditCase = String(v.caso_id); else if (state.page === 'audit') state.auditCase = '';
       saveState(); updateHeader(); await render();
+    } catch (error) {
+      if (firstAttempt && state.page === 'demo') await render().catch(() => {});
+      if (error.status === 410) throw tourResponseError();
+      throw error;
     } finally {
       state.tourBusy = false;
       const b = $('#tourNextButton'); if (b) b.disabled = false;
@@ -1611,9 +1693,9 @@
         const account = readAccounts()[state.accountEmail];
         if (state.mode !== 'portal' || !activeRole() || !account || account.key !== state.persona || !accountCanUseRole(account,parts[0])) return;
         state.role = parts[0];
-        return openPage(role.home);
+        return await openPage(role.home);
       }
-      if (name === 'login') return openLogin(parts[0], parts[1] || '');
+      if (name === 'login') return await openLogin(parts[0], parts[1] || '');
       if (name === 'contactChannel') {
         return setContactChannel(element.closest('[data-person]'), parts[0]);
       }
@@ -1650,7 +1732,7 @@
         catch { field.focus(); field.select(); toast('Código selecionado. Use a opção Copiar do dispositivo.', 'info'); }
         return;
       }
-      if (name === 'authView') { state.authView=parts[0]==='register'?'register':'login'; return render(); }
+      if (name === 'authView') { state.authView=parts[0]==='register'?'register':'login'; return await render(); }
       if (name === 'closeRefusal') { state.refusal = null; const slot = $('#refusalSlot'); if (slot) slot.innerHTML = ''; return; }
       if (name === 'copy') { const value = parts.join(':'); try { await navigator.clipboard.writeText(value); toast('Copiado.', 'success'); } catch { toast(value, 'info'); } return; }
       if (name === 'addBeneficiary' && state.page==='owner') { $('#beneficiaryRows').insertAdjacentHTML('beforeend',beneficiaryRow()); updateBeneficiaryRows(); return; }
@@ -1663,20 +1745,20 @@
           storage.setItem('cd.demoSandbox', state.sandbox || '');
           adoptSandbox(storage.getItem('cd.portalSandbox') || '', []);
         }
-        state.mode = 'portal'; state.role = ''; state.accountEmail=''; state.page = 'home'; state.caseId = null; state.quinhaoId = null; state.tour = null; saveState(); return render(); }
-      if (name === 'demo') return enterDemo();
+        state.mode = 'portal'; state.role = ''; state.accountEmail=''; state.page = 'home'; state.caseId = null; state.quinhaoId = null; state.tour = null; saveState(); return await render(); }
+      if (name === 'demo') return await enterDemo();
       if (name === 'demoSection' && state.mode === 'sandbox') {
         document.getElementById(parts[0])?.focus();
         return;
       }
-      if (name === 'startDemo') return enterDemo();
-      if (name === 'retrySession') return loadSession();
+      if (name === 'startDemo') return await enterDemo();
+      if (name === 'retrySession') return await loadSession();
       if (name.startsWith('tour') && state.mode !== 'sandbox') return;
-      if (name === 'tourRestart') return runTourStep(parts[0], true);
-      if (name === 'tourNext') return runTourStep(parts[0], false);
+      if (name === 'tourRestart') return await runTourStep(parts[0], true);
+      if (name === 'tourNext') return await runTourStep(parts[0], false);
       if (name === 'tourHide') { if (state.tour) state.tour.oculto = true; saveState(); renderTourPanel(); return; }
       if (name === 'tourShow') { if (state.tour) state.tour.oculto = false; saveState(); renderTourPanel(); return; }
-      if (pages.some(p => p.id === name) && !allowedPage(name)) return openPage(name);
+      if (pages.some(p => p.id === name) && !allowedPage(name)) return await openPage(name);
       if (state.mode !== 'sandbox' && ['createSandbox','switchPersona','caseAssessor','advanceClock','resetClock','checkInactivity','runActiveSearch','cleanSandboxes','verifyAudit','tamperAudit','anchorAudit','ownerAs'].includes(name)) throw new Error('Ação disponível apenas no sandbox.');
       switch (name) {
         case 'createSandbox': if (!window.confirm('Criar uma nova sandbox? O ambiente atual será substituído nesta sessão.')) return; await createSandbox(); return;

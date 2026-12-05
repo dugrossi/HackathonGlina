@@ -1,7 +1,7 @@
 name: Auditoria de compatibilidade
 on:
   push:
-    branches: [main, auditoria-final]
+    branches: [main, auditoria-final, front-integrado]
   pull_request:
     branches: [main, auditoria-final]
   schedule:

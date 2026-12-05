@@ -2,7 +2,7 @@
 
 > Hacklab Glina 2026 · Desafio D-6 (Cartório digital) · protótipo educacional · **Licença:** MIT
 >
-> **Demo:** <https://cartorio-digital-p2f1.onrender.com> (sem cadastro: botão **"Experimentar agora"** ou contas de teste prontas) · **API:** <https://cartorio-digital-p2f1.onrender.com/docs> · **Vídeo pitch (até 3 min):** [Assista à apresentação do Meu Cartório no YouTube]https://youtu.be/rgT-EFvOS4c](https://youtu.be/rgT-EFvOS4c?si=y-eWs_aOivJYYP_i
+> **Demo:** <https://cartorio-digital-p2f1.onrender.com> (sem cadastro: botão **"Experimentar agora"** ou contas de teste prontas) · **API:** <https://cartorio-digital-p2f1.onrender.com/docs> · **Vídeo pitch (até 3 min):** [Assista à apresentação do Meu Cartório no YouTube](https://youtu.be/rgT-EFvOS4c)
 >
 > [![testes](https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml/badge.svg)](https://github.com/dugrossi/HackathonGlina/actions/workflows/testes.yml)
 
@@ -13,11 +13,36 @@ O **Meu Cartório** é um portal de sucessão digital para a estrutura fictícia
 - um motor de múltiplas jurisdições aplica a regra certa antes de qualquer portabilidade, resgate ou venda no mercado secundário;
 - a ligação com o mercado de cotas tokenizadas (D-9) é uma **Interface de Sucessão** de quatro chamadas: aprovar a carteira do herdeiro, bloquear a do titular, mover as cotas na execução e desbloquear na prova de vida. Qualquer cota permissionada que implemente `ISucessao` se liga ao cartório; a nossa `CotaLina` é a implementação de referência, e a venda no mercado secundário, fechado às carteiras aprovadas, é um uso a mais. Na rede, uma carteira aprovada é só um endereço com um sim ou um não. Contratos em Solidity, testados com Foundry, e o mesmo comportamento espelhado no cartório.
 
-Tudo fica numa trilha de auditoria à prova de adulteração, que pode ser ancorada numa rede de teste.
+Tudo fica numa trilha de auditoria encadeada por hashes, que permite detectar adulterações e pode ser ancorada numa rede de teste para ter uma referência externa.
 
 **Princípio:** nenhuma mudança acontece fora das regras ou sem registro. O sistema **nunca** transfere nada só porque o titular ficou inativo.
 
 > **Aviso — tudo é FICTÍCIO.** Estrutura, famílias, pessoas, documentos, biometria e as Jurisdições A (Aurora), B (Bruma) e C (Cora) são inventados. As regras são hipóteses do laboratório e **não representam a lei de nenhum país real**. Não use para transferências reais nem para decisões sobre herança.
+
+---
+
+## Avaliação rápida: o que experimentar e o que conferir
+
+**Nota desta branch:** `front-integrado` é uma candidata de melhoria pós-submissão; a demo pública e o repositório oficial continuam na revisão entregue. Consulte os [testes da candidata por commit](https://github.com/westery00/HackathonGlina-davi/actions?query=branch%3Afront-integrado) separadamente dos testes oficiais. Não se presume publicação nem homologação de uma revisão cujo CI ainda esteja em execução.
+
+**Comece pelo [pitch de até 3 minutos](https://youtu.be/rgT-EFvOS4c)** e abra a [demonstração](https://cartorio-digital-p2f1.onrender.com/). Escolha **Experimentar agora no sandbox**. Não é necessário se cadastrar; todos os dados são fictícios.
+
+| O que interessa ao avaliador | Onde conferir |
+|---|---|
+| O problema humano: o herdeiro que não sabe que foi indicado | Jornada Sofia: aviso discreto, prova de identidade, parecer, escolha da saída e recibo |
+| Limites da automação: menor de idade, discordância e caso falso | Jornadas Moretti e Extras; as recusas esperadas fazem parte da demonstração |
+| Adaptabilidade internacional | Tela Regras: simular A/B, cadastrar o exemplo C e adicionar uma jurisdição por configuração |
+| Integração com ativos tokenizados | Mercado secundário e [Interface de Sucessão (D-9)](docs/interface-sucessao.md) |
+| Provas de integridade | Tela Auditoria: conferir a cadeia, identificar adulteração e consultar um recibo Sepolia confirmado, quando disponível |
+| Evidência técnica reproduzível | [CI oficial](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266518), [compatibilidade](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266554), [verificação pública por GET](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266544) |
+
+**Diferencial:** conectar o planejamento em vida à sucessão de cotas internacionais com uma decisão explicável por jurisdição, bloqueios de segurança e revisão humana quando exigida.
+
+**O que é implementado e o que é simulado:** API, motor de regras, isolamento por sandbox, contratos de referência e trilha de auditoria são implementados; identidade, famílias, comunicações, valores e regras legais são fictícios. A ancoragem opcional usa somente a rede de teste Sepolia. A movimentação do mercado na aplicação web é simulada; os contratos de referência e suas provas de implantação estão documentados separadamente.
+
+**Para conferir sem criar sessão:** [Saúde da API](https://cartorio-digital-p2f1.onrender.com/api/saude) · [Configuração pública da âncora](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora) · [Recibos e distinção entre contratos de âncora](docs/implantacao-sepolia.md). A consulta de configuração não comprova por si só uma transação confirmada.
+
+Para preparar a demonstração oral, consulte o [roteiro de defesa e evidências](docs/roteiro-defesa.md) e o [plano de piloto institucional e critérios de impacto](docs/plano-piloto.md), materiais de apoio preparados após o encerramento da submissão. Não alteram a versão entregue.
 
 ---
 
@@ -46,7 +71,7 @@ Tudo fica numa trilha de auditoria à prova de adulteração, que pode ser ancor
 
 ## Como testar a demo em 5 minutos
 
-Não precisa instalar nada nem criar conta. Ao abrir a demo, você recebe uma **cópia só sua** das duas famílias (sandbox por visitante).
+Não precisa instalar nada nem criar conta. Ao clicar em **Experimentar agora no sandbox**, você recebe uma **cópia só sua** das duas famílias (sandbox por visitante). A página pública, por si só, não cria um sandbox.
 
 **O jeito mais rápido:** na página inicial, clique em **"Experimentar agora no sandbox"** e, em **"Jornadas guiadas"**, escolha uma das três jornadas. A cada clique em **"Executar próximo passo"**, o servidor executa um passo de verdade (mesmas regras e permissões de uma chamada normal), a tela troca sozinha para a pessoa e a página daquele passo, e o painel **"Modo apresentação"** mostra o que aconteceu, inclusive as recusas esperadas, com a regra que recusou.
 
@@ -127,7 +152,7 @@ Para cada quinhão, o motor reúne as regras de até três jurisdições e, quan
 | Facial mínimo (simulado) | 0,85 | 0,90 | 0,90 |
 | Confirmações de guardiões | 2 de 3, pessoas distintas | 2 de 3 | 3 de 3 |
 | Revisão humana | Recomendada (dispensa com justificativa) | **Obrigatória sempre** | Recomendada; obrigatória acima de US$ 25.000 |
-| Prazo de contestação | 15 dias | 30 dias | `tests/test_excecoes.py`, `tests/test_execucao.py` |
+| Prazo de contestação | 15 dias | 30 dias | 45 dias (exemplo cadastrado no sandbox) |
 | Recebimento direto | Permitido | **Vedado em carteira própria** (custodiante habilitado, resgate ou venda) | Permitido |
 | Beneficiário menor | Representante; custódia até 18; resgate vedado | Custódia; revisão obrigatória; resgate vedado | Igual a A |
 | Contestação suspende | Só o quinhão contestado | O caso inteiro | O caso inteiro |
