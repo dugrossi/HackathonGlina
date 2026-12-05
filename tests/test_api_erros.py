@@ -64,6 +64,9 @@ def test_erro_500_amigavel_sem_stack_trace_e_com_log(tmp_path, caplog):
     with caplog.at_level("ERROR", logger="cartorio"):
         r = cliente.get("/api/teste-explode")
     assert r.status_code == 500
+    assert r.headers['cache-control'] == 'no-store'
+    assert r.headers['referrer-policy'] == 'no-referrer'
+    assert r.headers['x-content-type-options'] == 'nosniff'
     corpo = r.json()
     assert corpo["erro"] == "erro_interno" and corpo["referencia"] in corpo["mensagem"]
     assert "segredo" not in r.text and "Traceback" not in r.text and "RuntimeError" not in r.text

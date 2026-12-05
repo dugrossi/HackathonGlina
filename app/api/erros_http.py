@@ -200,7 +200,9 @@ def instalar(app: FastAPI) -> None:
         # O detalhe técnico vai só para o log do servidor, nunca para a resposta.
         log.error("erro inesperado ref=%s %s %s", referencia, req.method, req.url.path,
                   exc_info=(type(erro), erro, erro.__traceback__))
-        return JSONResponse(status_code=500, content={
+        return JSONResponse(status_code=500, headers={"Cache-Control": "no-store",
+                                                      "Referrer-Policy": "no-referrer",
+                                                      "X-Content-Type-Options": "nosniff"}, content={
             "erro": "erro_interno",
             "mensagem": "Algo deu errado do nosso lado. Tente de novo em instantes; se persistir, "
                         f"informe a referência {referencia}.",
