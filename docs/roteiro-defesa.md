@@ -50,3 +50,5 @@ A versão é educacional, não um cartório oficial nem uma aplicação de cust�
 ## Verificação pública reproduzível
 
 Execute, a partir da raiz, `python scripts/verificar_demo_publica.py --exigir-ancora` (Python 3.10+; sem dependências externas). O script faz somente GET, verifica o formato público da configuração Sepolia, compara os arquivos estáticos por SHA-256 e relata explicitamente divergências. Use `--exigir-igualdade` somente quando a revisão deveria estar publicada. A candidata pós-submissão não deve ser considerada publicada se os arquivos divergirem. O comando não cria sessões, não faz transações e não comprova confirmação na rede.
+
+Na fork, o workflow também usa `--referencia-publicada 4429550fa8f285fcbd23a03dfb31504871501fa5`, com histórico Git disponível, para exigir igualdade dos três arquivos estáticos com a revisão oficial homologada. Uma divergência nessa comparação indica mudança do conteúdo público e merece nova conferência; não identifica por si só outro commit, nem a versão do backend.

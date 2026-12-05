@@ -1,10 +1,11 @@
 """Regressão da verificação de produção; nenhuma chamada de rede real."""
+import hashlib
 import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.verificar_demo_publica import ARQUIVOS, ROTAS, auditar, validar_ancora, obter, SemRedirecionar
+from scripts.verificar_demo_publica import ARQUIVOS, ROTAS, auditar, validar_ancora, obter, SemRedirecionar, hashes_referencia
 
 CONTRATO = "0x" + "a" * 40
 ANCORA = {"rede": "sepolia", "chain_id_esperado": 11155111, "configurada": True,
@@ -46,6 +47,13 @@ class VerificacaoPublica(unittest.TestCase):
             self.assertEqual(codigo, 0)
             self.assertIn("Não foi feito deploy", "\n".join(linhas))
             self.assertEqual(auditar(get, dist, exigir_igualdade=True)[0], 1)
+            referencia = {r: hashlib.sha256(respostas[r]).digest() for r in ARQUIVOS}
+            codigo, linhas = auditar(get, dist, referencia=referencia)
+            self.assertEqual(codigo, 0)
+            self.assertIn("| /app.js | Não | Sim |", linhas)
+            respostas["/styles.css"] = b"inesperado"
+            self.assertEqual(auditar(get, dist, referencia=referencia)[0], 1)
+            respostas["/styles.css"] = b"/styles.css"
             respostas["/api/publico/ancora"] = json.dumps(ANCORA | {"extra": "segredo-ficticio"}).encode()
             codigo, linhas = auditar(get, dist)
             self.assertEqual(codigo, 1)
@@ -54,6 +62,8 @@ class VerificacaoPublica(unittest.TestCase):
     def test_recusa_rotas_e_redirecionamentos_antes_da_rede(self):
         with self.assertRaises(ValueError):
             obter("/api/demo/sandbox")
+        with self.assertRaises(ValueError):
+            hashes_referencia("main")
         self.assertIsNone(SemRedirecionar().redirect_request(None, None, 302, "", {}, "https://host.invalid"))
 
 

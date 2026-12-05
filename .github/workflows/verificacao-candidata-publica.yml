@@ -13,10 +13,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - name: Testar verificador sem rede
         run: python -m unittest discover -s tests -p test_verificacao_publica.py
       - name: Consultar demo sem alterar dados nem implantar
-        run: python scripts/verificar_demo_publica.py --exigir-ancora --resumo "$GITHUB_STEP_SUMMARY"
+        run: python scripts/verificar_demo_publica.py --exigir-ancora --referencia-publicada 4429550fa8f285fcbd23a03dfb31504871501fa5 --resumo "$GITHUB_STEP_SUMMARY"
