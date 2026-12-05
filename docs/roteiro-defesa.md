@@ -14,7 +14,7 @@ O Meu Cartório conecta a intenção do titular à execução sucessória, respe
 |---|---|---|
 | 0:00–0:25 | Página inicial | Sofia não sabe que foi indicada. O portal tem a área de conta e um sandbox independente para a avaliação. |
 | 0:25–0:55 | Aviso e parecer de Sofia | O aviso é discreto; a identidade vem antes da exposição do quinhão. O motor compara as regras e explica documentos e bloqueios. |
-| 0:55–1:20 | Moretti e regras | Mostre a proteção dos menores e as exigências de revisão humana e contestação. Compare jurisdições A/B/C e mostre a configuração declarativa de regras. |
+| 0:55–1:20 | Moretti e regras | Mostre a proteção dos menores e as exigências de revisão humana e contestação. Compare A/B e mostre o cadastro da regra declarativa de Cora, se o tempo permitir. |
 | 1:20–1:50 | Saída e mercado | Portabilidade, resgate e venda no mercado secundário respeitam elegibilidade e limites. O D-9 tem interface para cotas permissionadas; a movimentação na demo web é simulada. |
 | 1:50–2:20 | Auditoria | Mostre o hash, o recibo de testnet se estiver disponível e a recusa ao detectar adulteração. A blockchain prova o registro de um hash, não a validade jurídica de uma sucessão. |
 | 2:20–2:45 | Evidências de CI | Informe os resultados abaixo. Não some verificações de naturezas diferentes como se fossem uma única métrica. |
@@ -35,7 +35,7 @@ Resultados do CI oficial no commit `4429550fa8f285fcbd23a03dfb31504871501fa5`, i
 1. Abra o [pitch](https://youtu.be/rgT-EFvOS4c), a [demo pública](https://cartorio-digital-p2f1.onrender.com/) e os links de CI.
 2. A consulta de [saúde](https://cartorio-digital-p2f1.onrender.com/api/saude) pode levar até 90 segundos em inicialização a frio. Faça o aquecimento antes da apresentação, se permitido.
 3. Consulte o [estado da configuração da âncora](https://cartorio-digital-p2f1.onrender.com/api/publico/ancora) sem abrir um sandbox. Não trate `configurada: true` como prova da confirmação de uma transação.
-4. Verifique qual endereço está realmente configurado. O relatório de implantação distingue o contrato do job e o contrato informado para a jornada Sofia. Use o recibo completo correspondente, sem misturá-los.
+4. Verifique qual endereço está realmente configurado. O relatório de implantação distingue o contrato do job e o contrato informado para a jornada Sofia. A consulta GET de 05/12 confirmou o endereço de configuração informado para Sofia; o hash completo da transação não foi conferido independentemente. Use o recibo completo correspondente, sem misturá-los.
 5. Se a rede de teste estiver indisponível, mostre o modo local e a evidência arquivada; não alegue que uma transação foi enviada ou confirmada.
 6. Tenha o vídeo e as evidências existentes disponíveis como contingência. Nunca envie documento ou dado pessoal real, chave privada ou token de sessão.
 

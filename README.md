@@ -13,7 +13,7 @@ O **Meu Cartório** é um portal de sucessão digital para a estrutura fictícia
 - um motor de múltiplas jurisdições aplica a regra certa antes de qualquer portabilidade, resgate ou venda no mercado secundário;
 - a ligação com o mercado de cotas tokenizadas (D-9) é uma **Interface de Sucessão** de quatro chamadas: aprovar a carteira do herdeiro, bloquear a do titular, mover as cotas na execução e desbloquear na prova de vida. Qualquer cota permissionada que implemente `ISucessao` se liga ao cartório; a nossa `CotaLina` é a implementação de referência, e a venda no mercado secundário, fechado às carteiras aprovadas, é um uso a mais. Na rede, uma carteira aprovada é só um endereço com um sim ou um não. Contratos em Solidity, testados com Foundry, e o mesmo comportamento espelhado no cartório.
 
-Tudo fica numa trilha de auditoria à prova de adulteração, que pode ser ancorada numa rede de teste.
+Tudo fica numa trilha de auditoria encadeada por hashes, que permite detectar adulterações e pode ser ancorada numa rede de teste para ter uma referência externa.
 
 **Princípio:** nenhuma mudança acontece fora das regras ou sem registro. O sistema **nunca** transfere nada só porque o titular ficou inativo.
 
@@ -29,7 +29,7 @@ Tudo fica numa trilha de auditoria à prova de adulteração, que pode ser ancor
 |---|---|
 | O problema humano: o herdeiro que não sabe que foi indicado | Jornada Sofia: aviso discreto, prova de identidade, parecer, escolha da saída e recibo |
 | Limites da automação: menor de idade, discordância e caso falso | Jornadas Moretti e Extras; as recusas esperadas fazem parte da demonstração |
-| Adaptabilidade internacional | Tela Regras: simular A/B/C e adicionar uma jurisdição por configuração |
+| Adaptabilidade internacional | Tela Regras: simular A/B, cadastrar o exemplo C e adicionar uma jurisdição por configuração |
 | Integração com ativos tokenizados | Mercado secundário e [Interface de Sucessão (D-9)](docs/interface-sucessao.md) |
 | Provas de integridade | Tela Auditoria: conferir a cadeia, identificar adulteração e consultar um recibo Sepolia confirmado, quando disponível |
 | Evidência técnica reproduzível | [CI oficial](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266518), [compatibilidade](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266554), [verificação pública por GET](https://github.com/dugrossi/HackathonGlina/actions/runs/47469266544) |
