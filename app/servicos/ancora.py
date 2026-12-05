@@ -92,26 +92,29 @@ def automatica_ligada() -> bool:
     return os.getenv("ANCORA_AUTOMATICA", "1").strip().lower() not in {"0", "false", "nao", "não", "off", "no"}
 
 
-def _info_automatica(ativa: bool) -> dict:
+def _info_automatica(ativa: bool, sandbox_id: str | None = None) -> dict:
+    # O diagnóstico global é interno. A API de sandbox só recebe a própria falha.
+    falha = _ultima_falha
+    visivel = falha[1] if falha and (sandbox_id is None or falha[0] == sandbox_id) else None
     return {"ligada": ativa and automatica_ligada(),
             "max_por_sandbox": _inteiro("ANCORA_AUTO_MAX_POR_SANDBOX", 3),
             "max_por_hora": _inteiro("ANCORA_AUTO_MAX_POR_HORA", 20),
-            "ultima_falha": _ultima_falha}
+            "ultima_falha": visivel}
 
 
-def status() -> dict:
+def status(sandbox_id: str | None = None) -> dict:
     falta = faltando()
     if falta:
         return {"ativa": False, "rede": "sepolia", "contrato": None, "faltando": falta,
                 "mensagem": "Âncora desativada: configure " + ", ".join(falta) + " no servidor para publicar "
                             "o hash da trilha na rede de teste Sepolia. O resto do sistema funciona normalmente.",
-                "automatica": _info_automatica(False)}
+                "automatica": _info_automatica(False, sandbox_id)}
     if not _eth_account_instalado():
         return {"ativa": False, "rede": "sepolia", "contrato": os.getenv("ANCORA_CONTRATO"), "faltando": [],
                 "mensagem": "Âncora desativada: instale requirements-ancora.txt (eth-account).",
-                "automatica": _info_automatica(False)}
+                "automatica": _info_automatica(False, sandbox_id)}
     return {"ativa": True, "rede": "sepolia", "contrato": os.getenv("ANCORA_CONTRATO"), "faltando": [],
-            "mensagem": "Âncora configurada para a rede de teste Sepolia.", "automatica": _info_automatica(True)}
+            "mensagem": "Âncora configurada para a rede de teste Sepolia.", "automatica": _info_automatica(True, sandbox_id)}
 
 
 def rotulo_publico(sandbox_id: str) -> str:
@@ -143,8 +146,17 @@ def _rpc(metodo: str, params: list):
             dados = json.loads(resp.read())
     except Exception as e:  # rede, DNS, TLS, timeout
         raise ServicoExterno(f"O nó da Sepolia não respondeu ({type(e).__name__}). Tente de novo.") from e
+    if not isinstance(dados, dict):
+        raise ServicoExterno("Resposta inválida do nó da Sepolia.")
     if "error" in dados:
-        raise ServicoExterno(f"O nó da Sepolia recusou '{metodo}': {dados['error'].get('message', 'erro')}.")
+        erro = dados["error"]
+        mensagem = str(erro.get("message", "")).lower() if isinstance(erro, dict) else ""
+        # A lógica de nonce precisa apenas destes códigos conhecidos. Nunca repasse a
+        # mensagem integral do provedor (pode incluir credenciais, URL ou dados privados).
+        motivo = next((item for item in _ERROS_DE_NONCE if item in mensagem), "erro RPC")
+        raise ServicoExterno(f"O nó da Sepolia recusou '{metodo}': {motivo}.")
+    if "result" not in dados:
+        raise ServicoExterno("Resposta inválida do nó da Sepolia.")
     return dados["result"]
 
 
@@ -277,12 +289,12 @@ _executor: ThreadPoolExecutor | None = None
 _trava_fila = threading.Lock()
 _futuros: list[Future] = []
 
-_ultima_falha: dict | None = None
+_ultima_falha: tuple[str, dict] | None = None
 
 
 def _registrar_falha(sandbox_id: str, motivo: str) -> None:
     global _ultima_falha
-    _ultima_falha = {"instante": datetime.now(timezone.utc).isoformat(), "sandbox": sandbox_id[:8], "motivo": motivo}
+    _ultima_falha = (sandbox_id, {"instante": datetime.now(timezone.utc).isoformat(), "sandbox": sandbox_id[:8], "motivo": motivo})
     log.warning("Ancoragem automática não feita (sandbox %s): %s", sandbox_id[:8], motivo)
 
 
