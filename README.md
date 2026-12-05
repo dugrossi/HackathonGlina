@@ -23,6 +23,8 @@ Tudo fica numa trilha de auditoria encadeada por hashes, que permite detectar ad
 
 ## Avaliação rápida: o que experimentar e o que conferir
 
+**Nota desta branch:** `front-integrado` é uma candidata de melhoria pós-submissão; a demo pública e o repositório oficial continuam na revisão entregue. Consulte os [testes da candidata por commit](https://github.com/westery00/HackathonGlina-davi/actions?query=branch%3Afront-integrado) separadamente dos testes oficiais. Não se presume publicação nem homologação de uma revisão cujo CI ainda esteja em execução.
+
 **Comece pelo [pitch de até 3 minutos](https://youtu.be/rgT-EFvOS4c)** e abra a [demonstração](https://cartorio-digital-p2f1.onrender.com/). Escolha **Experimentar agora no sandbox**. Não é necessário se cadastrar; todos os dados são fictícios.
 
 | O que interessa ao avaliador | Onde conferir |
@@ -69,7 +71,7 @@ Para preparar a demonstração oral, consulte o [roteiro de defesa e evidências
 
 ## Como testar a demo em 5 minutos
 
-Não precisa instalar nada nem criar conta. Ao abrir a demo, você recebe uma **cópia só sua** das duas famílias (sandbox por visitante).
+Não precisa instalar nada nem criar conta. Ao clicar em **Experimentar agora no sandbox**, você recebe uma **cópia só sua** das duas famílias (sandbox por visitante). A página pública, por si só, não cria um sandbox.
 
 **O jeito mais rápido:** na página inicial, clique em **"Experimentar agora no sandbox"** e, em **"Jornadas guiadas"**, escolha uma das três jornadas. A cada clique em **"Executar próximo passo"**, o servidor executa um passo de verdade (mesmas regras e permissões de uma chamada normal), a tela troca sozinha para a pessoa e a página daquele passo, e o painel **"Modo apresentação"** mostra o que aconteceu, inclusive as recusas esperadas, com a regra que recusou.
 
@@ -150,7 +152,7 @@ Para cada quinhão, o motor reúne as regras de até três jurisdições e, quan
 | Facial mínimo (simulado) | 0,85 | 0,90 | 0,90 |
 | Confirmações de guardiões | 2 de 3, pessoas distintas | 2 de 3 | 3 de 3 |
 | Revisão humana | Recomendada (dispensa com justificativa) | **Obrigatória sempre** | Recomendada; obrigatória acima de US$ 25.000 |
-| Prazo de contestação | 15 dias | 30 dias | `tests/test_excecoes.py`, `tests/test_execucao.py` |
+| Prazo de contestação | 15 dias | 30 dias | 45 dias (exemplo cadastrado no sandbox) |
 | Recebimento direto | Permitido | **Vedado em carteira própria** (custodiante habilitado, resgate ou venda) | Permitido |
 | Beneficiário menor | Representante; custódia até 18; resgate vedado | Custódia; revisão obrigatória; resgate vedado | Igual a A |
 | Contestação suspende | Só o quinhão contestado | O caso inteiro | O caso inteiro |
