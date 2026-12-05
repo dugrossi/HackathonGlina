@@ -69,6 +69,18 @@ async function journey(id, viewport, total) {
     for(n=2;n<=total;n++){
       await visible(next);await next.click();await visible(progress(n));await check();
       if(([7,10,12,18,24,total]).includes(n))await auditPage(page,id,n);
+      if(id==='sofia'&&[7, total].includes(n)){
+        await page.setViewportSize({width:320,height:740});
+        for(let k=0;k<4;k++)await page.locator('#fontUp').click();
+        await auditPage(page,id,`passo ${n}, 320px, texto ampliado`);
+        const panelOverflow=await panel.evaluate(el=>Math.max(0,el.scrollWidth-el.clientWidth));
+        assert(panelOverflow<=2,`Painel da jornada excede largura em ${panelOverflow}px`);
+        await page.locator('#contrastToggle').click();
+        await auditPage(page,id,`passo ${n}, 320px, texto ampliado e alto contraste`);
+        await page.locator('#contrastToggle').click();
+        for(let k=0;k<4;k++)await page.locator('#fontDown').click();
+        await page.setViewportSize(viewport);
+      }
       if(id==='sofia'&&n===7){
         await page.reload();await visible(progress(n));await check();
         assert.equal(await page.evaluate(()=>sessionStorage.getItem('cd.sandbox')),sb);
