@@ -102,7 +102,7 @@ async function checkStartup(source) {
   assert(fresh.app.validateIndications(single,guards,people).length===1,'Indicação única falhou');
   let rejected=false;try{fresh.app.validateIndications([{...single[0],representante:null}],guards,people)}catch{rejected=true}assert(rejected,'Menor sem representante aceito');
   fresh.app.state.sandbox='teste';fresh.app.state.mode='sandbox';assert(fresh.app.renderLanding().includes('Início do sandbox'),'Início do sandbox incorreto');
-  fresh.app.state.authView='register';assert(fresh.app.renderLogin().includes('Confirmar senha'),'Tela cadastro ausente');
+  fresh.app.state.authView='register';assert(fresh.app.renderLogin().includes('Confirmar senha') && fresh.app.renderLogin().includes('Cora (somente com convite)'),'Tela cadastro ou orientação de Cora ausente');
   const identity = {nome:'Maria Exemplo',tipo_documento:'RG',documento:'RG12345',data_nascimento:'1990-01-01',jurisdicao:'A'};
   const account=await fresh.app.registerAccount('novo@cartorio.test','senha-de-teste','senha-de-teste','convite-individual',identity);
   assert(account.digest!=='senha-de-teste' && account.salt.length===32,'Credencial armazenada incorretamente');
@@ -124,6 +124,10 @@ async function checkStartup(source) {
   const freeEmail='livre@cartorio.test';
   let noDoc=false;try{await free.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','')}catch{noDoc=true}
   assert(noDoc&&!free.calls.length,'Cadastro sem identidade foi aceito');
+  let coraLivre=false;try{await free.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','',{...identity,jurisdicao:'C'})}catch(e){coraLivre=e.message.includes('Cora precisa de convite')}
+  assert(coraLivre && !free.calls.length,'Cora sem regra inicial não deve chamar a API nem criar conta');
+  const conviteCora = fixture({}, {'/api/portal/convites/aceitar':{role:'owner',key:'antonio',workspace}});
+  assert((await conviteCora.app.registerAccount('cora@cartorio.test','senha-de-teste','senha-de-teste','convite-cora',{...identity,jurisdicao:'C'})).role==='owner' && conviteCora.calls.includes('/api/portal/convites/aceitar'),'Convite válido de Cora deve continuar sendo verificado pela API');
   const guest=await free.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','',identity);
   assert(guest.role==='citizen' && guest.key==='cidadao-portal' && free.calls.includes('/api/portal/cidadaos'),'Cadastro sem convite não criou cidadão');
   assert((await free.app.authenticateAccount(freeEmail,'senha-de-teste')).role==='citizen','Login sem convite falhou');
@@ -138,6 +142,7 @@ async function checkStartup(source) {
   assert(relink,'Conta vinculada pôde trocar de identidade');
   const restored=fixture({'cd.role':'unlinked','cd.accountEmail':'livre@cartorio.test','cd.page':'owner',accounts:{'cd.accounts.v1':JSON.stringify({[freeEmail]:{role:'unlinked',key:'',salt:guest.salt,digest:guest.digest}})}});
   await restored.app.loadSession();
+  assert(!restored.root.innerHTML.includes('<option value="C">'),'Cadastro legado ofereceu Cora sem convite');
   assert(restored.root.innerHTML.includes('Complete seu cadastro') && !restored.app.allowedPage('owner') && restored.calls.length===0,'Cadastro legado não solicitou identidade');
   const refused=fixture({}, {'/api/portal/convites/aceitar':{httpStatus:403,mensagem:'Convite inválido'},'/api/portal/cidadaos':citizen});
   let badRegister=false;try{await refused.app.registerAccount(freeEmail,'senha-de-teste','senha-de-teste','invalido',identity)}catch{badRegister=true}
